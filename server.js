@@ -83,8 +83,14 @@ async function verifier(mdp, h) {
 
 async function preparer() {
   const env = (process.env.ADMIN_PASSWORD || '').trim();
-  if (env.length < 10) throw new Error('ADMIN_PASSWORD absent ou trop court (10 caractères minimum)');
-  if (process.env.DB_PASSWORD === 'A-CHANGER') throw new Error('DB_PASSWORD pas encore rempli');
+  const bdd = (process.env.DB_PASSWORD || '').trim();
+  const soucis = [];
+  if (!env) soucis.push('ADMIN_PASSWORD est absent ou vide');
+  else if (env === 'A-CHANGER') soucis.push('ADMIN_PASSWORD contient encore A-CHANGER');
+  else if (env.length < 10) soucis.push('ADMIN_PASSWORD a été changé mais fait moins de 10 caractères');
+  if (bdd === 'A-CHANGER') soucis.push('DB_PASSWORD contient encore A-CHANGER');
+  else if (/^postgres(ql)?:/.test(bdd)) soucis.push("DB_PASSWORD contient toute l'adresse au lieu du seul mot de passe");
+  if (soucis.length) throw new Error(soucis.join(' ; '));
   const cfg = lireAdresse(process.env.DATABASE_URL, process.env.DB_PASSWORD);
   if (!pool) { pool = new Pool(cfg); pool.on('error', (e) => console.error('Base :', e.message)); }
   await q(SCHEMA);
