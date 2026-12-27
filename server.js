@@ -305,32 +305,40 @@ async function connecterIA(d) {
   await appelIA(compte, jeton, 'models/search?per_page=1', {}, 15000);
   await ecrire('ia', { compte, jeton: chiffrer(jeton) });
 }
-/* Générateur par défaut : Stable Diffusion XL chez OVHcloud (France), accès public sans clé, 2 images par minute.
-   OVHcloud a annoncé l'arrêt de ce modèle le 10 février 2027 : passer alors par Cloudflare ou un nouveau modèle. */
-const OVH_URL = process.env.OVH_URL || 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/images/generations';
+/* Générateur par défaut : AI Horde, réseau public de volontaires ouvert à l'usage anonyme (clé publique officielle).
+   Modèle FLUX.1 [schnell], licence Apache 2.0. Gratuit, mais le délai dépend du nombre de volontaires. */
+const HORDE_URL = process.env.HORDE_URL || 'https://aihorde.net/api/v2';
+const HORDE_ENTETES = { 'Content-Type': 'application/json', apikey: '0000000000', 'Client-Agent': 'affichage-hammamet:1.0:github.com/behafid89-sketch' };
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
-async function genererOVH(nom, rayon, precision, delai) {
+async function horde(chemin, options) {
+  let r;
+  try { r = await fetch(HORDE_URL + chemin, Object.assign({ headers: HORDE_ENTETES, signal: AbortSignal.timeout(30000) }, options)); }
+  catch (e) { throw new Erreur(502, 'Le générateur ne répond pas. Réessayez dans un instant.'); }
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) return d;
+  console.error('AI Horde :', r.status, d.rc || '', String(d.message || '').slice(0, 200), JSON.stringify(d.errors || ''));
+  const e = new Erreur(r.status === 429 ? 429 : 502, r.status === 429 ? 'Le générateur est très demandé. Réessayez dans une minute.' : 'Le générateur a refusé la demande. Réessayez dans un instant.');
+  e.rc = d.rc; throw e;
+}
+async function genererLibre(nom, rayon, precision, delai) {
   const limite = Date.now() + delai;
+  const demande = (width, height) => horde('/generate/async', { method: 'POST', body: JSON.stringify({
+    prompt: consigneCourte(nom, rayon, precision),
+    params: { width, height, steps: 4, cfg_scale: 1, sampler_name: 'k_euler', n: 1 },
+    models: ['Flux.1-Schnell fp8 (Compact)'], nsfw: false, censor_nsfw: true, r2: false, shared: false, slow_workers: true
+  }) });
+  let t;
+  try { t = await demande(1024, 576); } catch (e) { if (!/Kudos/i.test(e.rc || '')) throw e; t = await demande(768, 448); }
   for (;;) {
-    let r;
-    try {
-      r = await fetch(OVH_URL, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000),
-        body: JSON.stringify({ model: 'stable-diffusion-xl-base-v10', prompt: consigneCourte(nom, rayon, precision), size: '1792x1024' })
-      });
-    } catch (e) { throw new Erreur(502, 'Le générateur ne répond pas. Réessayez dans un instant.'); }
-    if (r.ok) {
-      const d = await r.json().catch(() => null), b = d && d.data && d.data[0] && d.data[0].b64_json;
-      if (!b) throw new Erreur(502, 'Le générateur n’a pas renvoyé d’image. Réessayez.');
-      return sharp(Buffer.from(b, 'base64')).resize(1280, 720, { fit: 'cover' }).jpeg({ quality: 86 }).toBuffer();
-    }
-    const msg = (await r.text().catch(() => '')).slice(0, 200);
-    if (r.status !== 429) { console.error('OVHcloud :', r.status, msg); throw new Erreur(502, 'Le générateur a renvoyé une erreur. Réessayez dans un instant.'); }
-    const attente = Math.min(120, Math.max(20, +r.headers.get('retry-after') || +r.headers.get('ratelimit-reset') || 30)) * 1000;
-    console.log('OVHcloud 429 :', JSON.stringify([...r.headers].filter(([k]) => /limit|retry|reset/i.test(k))));
-    if (Date.now() + attente > limite) throw new Erreur(429, 'Le générateur est très demandé. Réessayez dans une minute.');
-    await pause(attente + 1000);
+    await pause(6000);
+    const c = await horde('/generate/check/' + t.id);
+    if (c.done) break;
+    if (c.faulted || c.is_possible === false) throw new Erreur(502, 'Aucun générateur libre pour le moment. Réessayez plus tard.');
+    if (Date.now() > limite) { horde('/generate/status/' + t.id, { method: 'DELETE' }).catch(() => {}); throw new Erreur(504, 'Trop d’attente au générateur. Réessayez dans quelques minutes.'); }
   }
+  const g = ((await horde('/generate/status/' + t.id)).generations || [])[0];
+  if (!g || !g.img || g.censored) throw new Erreur(502, 'Le générateur n’a pas renvoyé d’image. Réessayez.');
+  return sharp(Buffer.from(g.img, 'base64')).resize(1280, 720, { fit: 'cover' }).sharpen({ sigma: 0.6 }).jpeg({ quality: 86 }).toBuffer();
 }
 
 // Crée une proposition pour chaque produit sans photo. Rien ne va sur la télévision avant validation.
@@ -349,11 +357,11 @@ async function remplir() {
       if (enGeneration) { await pause(5000); continue; }
       try {
         const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
-        const b = await genererOVH(p.nom, rayon, '', 5 * 60e3), id = crypto.randomBytes(16).toString('hex');
+        const b = await genererLibre(p.nom, rayon, '', 10 * 60e3), id = crypto.randomBytes(16).toString('hex');
         await q(`insert into ${S}.photos(id,donnees,produit_id,origine,etat) select $1,$2,id,'ia','proposition' from ${S}.produits where id=$3`, [id, b, p.id]);
         await charger(); console.log('Photo proposée :', p.nom, id);
       } catch (e) { rates.set(p.id, (rates.get(p.id) || 0) + 1); console.error('Photo ratée :', p.nom, e.message); }
-      await pause(+process.env.PAUSE_PHOTOS || 32000);
+      await pause(+process.env.PAUSE_PHOTOS || 5000);
     }
   } catch (e) { console.error('Photos :', e.message); } finally { clearInterval(reveil); auTravail = false; }
 }
@@ -367,7 +375,7 @@ async function generer(d) {
   enGeneration = true;
   try {
     const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
-    if (!MODELES[d.qualite]) return { image: (await genererOVH(p.nom, rayon, precision, 100000)).toString('base64') };
+    if (!MODELES[d.qualite]) return { image: (await genererLibre(p.nom, rayon, precision, 90000)).toString('base64') };
     const ia = await lire('ia');
     if (!ia) throw new Erreur(409, 'Connectez d’abord Cloudflare, ou choisissez la qualité « Standard ».');
     const f = new FormData();
