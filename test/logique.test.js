@@ -4,6 +4,7 @@ t('adresse de base avec mot de passe spécial', () => {
   const c = lireAdresse(' postgresql://postgres.abc:[p@ss:w/rd#1%]@aws-0-eu-west-3.pooler.supabase.com:5432/postgres ');
   a.equal(c.password, 'p@ss:w/rd#1%'); a.equal(c.user, 'postgres.abc'); a.equal(c.port, 5432);
   a.throws(() => lireAdresse(''));
+  a.equal(lireAdresse('postgresql://u.x:a-part@h.supabase.com:5432/postgres', ' Secret%41 ').password, 'Secret%41');
 });
 t('prix', () => { a.equal(centimes('14,90 €', 'P'), 1490); a.equal(centimes('19.99', 'P'), 1999); for (const x of ['', '0', 'abc', '-3', '1,234']) a.throws(() => centimes(x, 'P')); });
 t('promotions selon la date', () => {

@@ -11,5 +11,7 @@ services:
     envVars:
       - key: DATABASE_URL   # adresse "Session pooler" de Supabase
         sync: false
+      - key: DB_PASSWORD    # mot de passe de la base
+        sync: false
       - key: ADMIN_PASSWORD # mot de passe de /admin, 10 caractères minimum
         sync: false

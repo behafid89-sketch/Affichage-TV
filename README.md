@@ -6,9 +6,9 @@
 
 ## Mise en ligne
 
-1. Supabase : bouton **Connect**, puis copier l'adresse **Session pooler** et y mettre le mot de passe de la base.
+1. Supabase : bouton **Connect**, puis copier l'adresse **Session pooler**.
 2. Render : service web Node, `npm ci --omit=dev` puis `npm start` (voir `render.yaml`).
-3. Dans **Environment**, remplir `DATABASE_URL` et `ADMIN_PASSWORD` (10 caractères minimum).
+3. Dans **Environment**, remplir `DATABASE_URL`, `DB_PASSWORD` (mot de passe de la base) et `ADMIN_PASSWORD` (10 caractères minimum).
 
 Les tables sont créées au premier démarrage, dans un schéma séparé `affichage_tv`.
 Mot de passe oublié : changer `ADMIN_PASSWORD` dans Render le réinitialise.

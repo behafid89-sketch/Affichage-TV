@@ -19,11 +19,12 @@ class Erreur extends Error { constructor(code, msg) { super(msg); this.code_http
 
 /* ---------- Base de données ---------- */
 // Accepte un mot de passe contenant des caractères spéciaux ou laissé entre [crochets].
-function lireAdresse(url) {
+function lireAdresse(url, motDePasse) {
   const m = /^postgres(?:ql)?:\/\/([^:/]+):(.*)@([^@/:]+)(?::(\d+))?\/([^?]+)/.exec(String(url || '').trim());
   if (!m) throw new Error("DATABASE_URL absente ou mal copiée (elle doit commencer par postgresql://)");
   let mdp = m[2].replace(/^\[(.*)\]$/, '$1');
   try { mdp = decodeURIComponent(mdp); } catch (e) { /* mot de passe brut */ }
+  if (motDePasse) mdp = String(motDePasse).trim(); // DB_PASSWORD, saisi à part, remplace celui de l'adresse
   const local = /^(localhost|127\.0\.0\.1)$/.test(m[3]);
   const ca = process.env.DB_CA;
   return {
@@ -81,9 +82,10 @@ async function verifier(mdp, h) {
 }
 
 async function preparer() {
-  const env = process.env.ADMIN_PASSWORD || '';
+  const env = (process.env.ADMIN_PASSWORD || '').trim();
   if (env.length < 10) throw new Error('ADMIN_PASSWORD absent ou trop court (10 caractères minimum)');
-  const cfg = lireAdresse(process.env.DATABASE_URL);
+  if (process.env.DB_PASSWORD === 'A-CHANGER') throw new Error('DB_PASSWORD pas encore rempli');
+  const cfg = lireAdresse(process.env.DATABASE_URL, process.env.DB_PASSWORD);
   if (!pool) { pool = new Pool(cfg); pool.on('error', (e) => console.error('Base :', e.message)); }
   await q(SCHEMA);
   if (!(await lire('categories_creees'))) {
@@ -365,7 +367,7 @@ const serveur = http.createServer((req, res) => {
 
 async function lancer() {
   try { await preparer(); console.log('Base de données reliée.'); }
-  catch (e) { panne = /DATABASE_URL|ADMIN_PASSWORD/.test(e.message) ? e.message : 'Connexion refusée : vérifiez DATABASE_URL (' + (e.code || e.message) + ').'; console.error(panne); setTimeout(lancer, 10000).unref(); }
+  catch (e) { panne = /DATABASE_URL|ADMIN_PASSWORD|DB_PASSWORD/.test(e.message) ? e.message : 'Connexion refusée : vérifiez DB_PASSWORD et DATABASE_URL (' + (e.code || e.message) + ').'; console.error(panne); setTimeout(lancer, 10000).unref(); }
 }
 if (require.main === module) {
   serveur.listen(PORT, () => console.log('Affichage prêt sur le port ' + PORT));
