@@ -48,7 +48,7 @@ input[type=search] { margin: 0 0 12px; }
 .filtres { margin-bottom: 4px; }
 .filtres select { margin: 0; }
 .avis { padding: 12px 14px; background: var(--fond); border-left: 4px solid #c79a2b; margin: 0 0 14px; }
-#galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px 12px; }
+#galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 16px 12px; }
 .tuile { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; font-weight: 600; }
 .tuile .image, .grande { display: block; aspect-ratio: 16/9; background: #15100e url(/h.png) center/auto 50% no-repeat; }
 .tuile .image.pleine, .grande.pleine { background-size: cover; }
@@ -56,6 +56,10 @@ input[type=search] { margin: 0 0 12px; }
 .tuile small { font-weight: 400; color: var(--doux); font-size: 14px; }
 .grande canvas { display: block; }
 #d-photos > .fermer { margin-top: 14px; }
+.avis p { margin: 0 0 10px; }
+.tuile .a-valider { color: #8a5a00; font-weight: 700; }
+#p-propositions > div { border: 2px solid #c79a2b; padding: 10px; margin-bottom: 14px; }
+#p-propositions p { margin: 8px 0; font-weight: 600; }
 .pile { display: grid; gap: 10px; margin: 12px 0; }
 .pile .bouton { margin: 0; font-size: 16px; }
 .pile input { position: absolute; opacity: 0; width: 1px; height: 1px; }

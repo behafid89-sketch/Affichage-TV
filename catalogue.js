@@ -17,8 +17,8 @@ const CATALOGUE = {
     'Escalope de dinde': cru + 'large thin turkey breast escalopes, pale pink, slightly overlapping'
   },
   'Bœuf': {
-    'Entrecôte': 'one thick ' + cru + 'boneless ribeye steak, bright red beef with rich white marbling',
-    'Faux-filet': 'one thick ' + cru + 'sirloin strip steak, bright red beef with a white fat edge',
+    'Entrecôte': 'one thick sliced ' + cru + 'boneless ribeye steak lying flat, bright red beef with rich white marbling',
+    'Faux-filet': 'one thick sliced ' + cru + 'sirloin strip steak lying flat, bright red beef with a white fat edge',
     'Rumsteck': cru + 'thick beef rump steaks, lean deep red meat',
     'Bavette': 'one ' + cru + 'beef flank steak (bavette), long visible muscle fibres, deep red',
     'Filet de bœuf': 'one ' + cru + 'beef tenderloin with several thick round medallions sliced from it, very lean, deep red',
@@ -62,8 +62,13 @@ const STYLE = 'Photorealistic professional food photography, shot on a full-fram
   'Horizontal wide composition, the whole product fully visible and centred with space around it, eye-level three-quarter view. ' +
   'Only this product, no other kind of meat. No text, no letters, no price, no label, no logo, no watermark, no people, no hands, no wine, no alcohol.';
 
+// Version courte pour Stable Diffusion XL, qui ne lit que les 77 premiers mots-clés.
+function consigneCourte(nom, rayon, precision) {
+  const sujet = SUJETS.get(cle(nom)) || `fresh raw ${nom}, ${rayon}, butcher shop product`;
+  return `photo of ${sujet}${precision ? ', ' + precision : ''}, on a black slate board, dark black background, warm golden rim light, studio lighting, professional food photography, sharp focus`;
+}
 function consignePhoto(nom, rayon, precision) {
   const sujet = SUJETS.get(cle(nom)) || `the French butcher shop product "${nom}" (department: ${rayon}), fresh and accurately represented`;
   return `Subject: ${sujet}.` + (precision ? ` Extra details requested, in French: ${precision}.` : '') + ' ' + STYLE;
 }
-module.exports = { CATALOGUE, cle, consignePhoto };
+module.exports = { CATALOGUE, cle, consignePhoto, consigneCourte };

@@ -18,7 +18,8 @@ Mot de passe oublié : changer `ADMIN_PASSWORD` dans Render le réinitialise.
 ## Bibliothèque de photos
 
 Onglet **Photos** de `/admin` : importer, générer, choisir la photo principale, supprimer. Toutes les photos sont mises en 1280 x 720 JPEG et gardées dans la base.
-La génération utilise FLUX.2 [klein] sur Cloudflare Workers AI. La clé se saisit dans l'application, est vérifiée puis chiffrée ; elle est liée à `DB_PASSWORD` (à reconnecter si ce mot de passe change).
+Par défaut, la génération utilise Stable Diffusion XL chez OVHcloud, sans clé (2 images par minute). **Arrêt annoncé par OVHcloud le 10 février 2027.** Le serveur crée une proposition pour chaque produit sans photo ; rien ne va sur la télévision sans validation.
+En option : FLUX.2 [klein] sur Cloudflare Workers AI. Sa clé se saisit dans l'application, est vérifiée puis chiffrée ; elle est liée à `DB_PASSWORD` (à reconnecter si ce mot de passe change).
 Le catalogue de départ et les descriptions d'images sont dans `catalogue.js`.
 
 ## Compatibilité

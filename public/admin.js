@@ -193,19 +193,25 @@ $('#cherche-produit').oninput = () => dessiner();
 for (const s of ['#cherche-photo', '#filtre-rayon', '#filtre-photo']) $(s).addEventListener('input', dessinerPhotos);
 function image(classe, id) { const e = el('div', { className: classe + (id ? ' pleine' : '') }); if (id) e.style.backgroundImage = `url(/photo/${id}.jpg)`; return e; }
 
+const aValider = (p) => E.photos.filter((x) => x.produit_id === p.id && x.etat === 'proposition');
 function dessinerPhotos() {
   const r = $('#filtre-rayon'), garde = r.value;
   r.replaceChildren(new Option('Tous les rayons', ''), ...E.categories.map((k) => new Option(k.nom, k.id)));
   r.value = garde; if (r.selectedIndex < 0) r.value = '';
   const t = cle($('#cherche-photo').value.trim()), f = $('#filtre-photo').value;
   const l = E.categories.flatMap((k) => E.produits.filter((p) => p.categorie_id === k.id))
-    .filter((p) => cle(p.nom).includes(t) && (!r.value || p.categorie_id === +r.value) && (!f || (f === 'avec') === !!p.photo_id));
+    .filter((p) => cle(p.nom).includes(t) && (!r.value || p.categorie_id === +r.value) && (!f || (f === 'valider' ? aValider(p).length : (f === 'avec') === !!p.photo_id)));
   $('#compte-photos').textContent = `${E.produits.filter((p) => p.photo_id).length} produits sur ${E.produits.length} ont une photo.`;
-  $('#avis-ia').hidden = E.ia;
+  const attente = E.photos.filter((x) => x.etat === 'proposition').length, manque = E.produits.filter((p) => !E.photos.some((x) => x.produit_id === p.id)).length;
+  $('#avis-ia').hidden = !attente && !manque;
+  $('#avis-ia p').textContent = (E.remplissage ? `Création des photos en cours : il en reste ${manque}, à peu près ${Math.max(1, Math.ceil(manque * 0.8))} min. Vous pouvez fermer cette page.` : manque ? `${manque} produits n’ont pas de photo.` : '')
+    + (attente ? ` ${attente} ${attente > 1 ? 'photos attendent' : 'photo attend'} votre accord : touchez un produit pour la voir en grand.` : '');
+  $('#b-remplir').hidden = !manque; $('#b-remplir').textContent = E.remplissage ? 'Arrêter' : 'Créer les photos manquantes';
+  $('#b-tout').hidden = !attente;
   $('#galerie').replaceChildren(...l.map((p) => {
-    const n = E.photos.filter((x) => x.produit_id === p.id).length;
-    return el('button', { className: 'tuile', onclick: () => ouvrirPhotos(p) }, image('image', p.photo_id),
-      el('span', {}, p.nom), el('small', {}, !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
+    const v = aValider(p), n = E.photos.filter((x) => x.produit_id === p.id && x.etat === 'ok').length;
+    return el('button', { className: 'tuile', onclick: () => ouvrirPhotos(p) }, image('image', p.photo_id || (v[0] && v[0].id)),
+      el('span', {}, p.nom), el('small', { className: v.length ? 'a-valider' : '' }, v.length ? 'À valider' : !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
   }));
   if (!l.length) $('#galerie').append(el('p', { className: 'vide' }, 'Aucun produit ne correspond.'));
   if ($('#d-photos').open) ficherPhotos();
@@ -220,16 +226,32 @@ dp.addEventListener('close', () => { passage++; essai = null; });
 function ficherPhotos() {
   const p = E.produits.find((x) => x.id === produit);
   if (!p) return dp.close();
-  $('#p-fiche .grande').replaceWith(image('grande', p.photo_id));
+  const v = aValider(p);
+  $('#p-propositions').replaceChildren(...v.map((x) => el('div', {}, image('grande', x.id), el('p', {}, 'Cette photo ressemble-t-elle à votre produit ?'),
+    el('div', { className: 'actions' }, el('button', { onclick: tenter(() => agir('DELETE', 'photos/' + x.id, null, 'Photo refusée')) }, 'Refuser'),
+      el('button', { className: 'fort', onclick: tenter(async () => { await agir('POST', `photos/${x.id}/principale`, {}, 'Photo acceptée'); suivante(); }) }, 'Accepter')))));
+  $('#p-fiche > .grande').replaceWith(image('grande', p.photo_id)); $('#p-fiche > .grande').hidden = !p.photo_id; $('#p-etat').hidden = !p.photo_id;
   $('#p-etat').textContent = !p.photo_id ? 'Pas encore de photo : le logo est affiché à la place.'
     : p.prix == null ? 'Photo principale. Fixez un prix pour afficher ce produit sur la télévision.' : p.visible ? 'Photo principale, affichée sur la télévision.' : 'Photo principale. Ce produit est masqué sur la télévision.';
   $('#p-generer').textContent = p.photo_id ? 'Générer une nouvelle photo' : 'Générer une photo';
   $('#p-supprimer').hidden = !p.photo_id;
-  const autres = E.photos.filter((x) => x.produit_id === p.id && x.id !== p.photo_id);
+  const autres = E.photos.filter((x) => x.produit_id === p.id && x.id !== p.photo_id && x.etat === 'ok');
   $('#p-autres').replaceChildren(...(autres.length ? [el('h3', {}, 'Photos secondaires'), el('div', { className: 'deux' }, ...autres.map((x) => el('div', {}, image('grande', x.id),
     el('button', { onclick: tenter(() => agir('POST', `photos/${x.id}/principale`, {}, 'Photo principale changée')) }, 'Mettre en principale'),
     el('button', { onclick: () => supprimerPhoto(x.id) }, 'Supprimer'))))] : []));
 }
+// Après un accord, passe directement à la prochaine photo à valider.
+function suivante() {
+  const p = E.categories.flatMap((k) => E.produits.filter((x) => x.categorie_id === k.id)).find((x) => aValider(x).length);
+  if (!p) { info('Toutes les photos sont validées'); return dp.close(); }
+  produit = p.id; $('h2', dp).textContent = p.nom; ficherPhotos(); dp.scrollTop = 0;
+}
+$('#b-remplir').onclick = tenter(() => agir('POST', 'remplir', { actif: !E.remplissage }));
+$('#b-tout').onclick = tenter(async () => { if (confirm('Accepter toutes les photos sans les vérifier une par une ?')) await agir('POST', 'tout-accepter', {}, 'Photos acceptées'); });
+setInterval(async () => { // suit l'avancement sans déranger une saisie en cours
+  if (!E || !E.remplissage || document.hidden || $('#v-photos').hidden || $('dialog[open]')) return;
+  try { E = await api('GET', 'admin/etat'); if (!$('dialog[open]')) dessinerPhotos(); } catch (e) { /* prochain essai */ }
+}, 15000);
 const supprimerPhoto = (id) => tenter(async () => { if (confirm('Supprimer définitivement cette photo ?')) await agir('DELETE', 'photos/' + id, null, 'Photo supprimée'); })();
 $('#p-supprimer').onclick = () => supprimerPhoto(E.produits.find((x) => x.id === produit).photo_id);
 
@@ -259,13 +281,13 @@ $('#p-fichier').onchange = async (ev) => {
   const url = URL.createObjectURL(f);
   try { apercevoir(await lireImage(url), 'import'); } catch (e) { info(e.message); } finally { URL.revokeObjectURL(url); }
 };
-$('#p-generer').onclick = () => { if (!E.ia) return ouvrirIA(); etape('p-reglages'); };
+$('#p-generer').onclick = () => { $$('option.cf', dp).forEach((o) => { o.hidden = o.disabled = !E.ia; }); if (!E.ia) $('#p-reglages [name=qualite]').value = 'standard'; etape('p-reglages'); };
 $('#p-retour').onclick = () => { passage++; etape('p-fiche'); };
 $('#p-refuser').onclick = () => { passage++; essai = null; etape('p-fiche'); };
 
 async function creer(bouton) {
   const tour = ++passage, texte = bouton.textContent;
-  bouton.disabled = true; bouton.textContent = 'Création en cours, patientez…';
+  bouton.disabled = true; bouton.textContent = 'Création en cours, jusqu’à 1 min…';
   try {
     const d = await api('POST', 'admin/generer', demandeIA);
     const i = await lireImage(`data:image/${d.image.startsWith('iVBOR') ? 'png' : d.image.startsWith('UklG') ? 'webp' : 'jpeg'};base64,${d.image}`);
@@ -286,7 +308,7 @@ $('#p-accepter').onclick = surApercu(async () => {
   essai = null; etape('p-fiche');
 });
 
-function ouvrirIA() { const d = ouvrir('#d-ia', E.ia ? 'Générateur connecté' : 'Connecter le générateur'); $('.supprimer', d).hidden = !E.ia; }
+function ouvrirIA() { const d = ouvrir('#d-ia', E.ia ? 'Cloudflare est connecté' : 'Autre générateur, facultatif'); $('.supprimer', d).hidden = !E.ia; }
 $('#b-ia').onclick = ouvrirIA;
 formulaire($('#d-ia form'), async (v, f) => { await agir('POST', 'ia', v, 'Générateur connecté'); f.reset(); $('#d-ia').close(); });
 $('#d-ia .supprimer').onclick = tenter(async () => { if (confirm('Déconnecter le générateur ? Vos photos restent en place.')) { await agir('DELETE', 'ia', null, 'Générateur déconnecté'); $('#d-ia').close(); } });

@@ -28,10 +28,10 @@
     <div id="l-produits"></div>
   </section>
   <section id="v-photos" hidden>
-    <div class="titre"><h1>Photos</h1><button id="b-ia">Générateur</button></div>
-    <p id="avis-ia" class="avis" hidden>Pour générer des photos, connectez d’abord le générateur (gratuit chaque jour). Vous pouvez déjà importer vos propres photos.</p>
+    <div class="titre"><h1>Photos</h1><button id="b-ia">Réglages</button></div>
+    <div id="avis-ia" class="avis" hidden><p></p><div class="actions"><button id="b-remplir"></button><button class="fort" id="b-tout">Tout accepter</button></div></div>
     <input id="cherche-photo" type="search" placeholder="Rechercher un produit" aria-label="Rechercher une photo par nom de produit">
-    <div class="deux filtres"><select id="filtre-rayon" aria-label="Rayon"></select><select id="filtre-photo" aria-label="Photo"><option value="">Toutes les photos</option><option value="sans">Sans photo</option><option value="avec">Avec photo</option></select></div>
+    <div class="deux filtres"><select id="filtre-rayon" aria-label="Rayon"></select><select id="filtre-photo" aria-label="Photo"><option value="">Toutes les photos</option><option value="valider">À valider</option><option value="sans">Sans photo</option><option value="avec">Avec photo</option></select></div>
     <p id="compte-photos" class="note"></p>
     <div id="galerie"></div>
   </section>
@@ -117,6 +117,7 @@
 <dialog id="d-photos">
   <h2></h2>
   <div id="p-fiche">
+    <div id="p-propositions"></div>
     <div class="grande"></div>
     <p class="note" id="p-etat"></p>
     <div class="pile">
@@ -128,7 +129,7 @@
   </div>
   <form id="p-reglages" hidden>
     <label>Précision pour la photo, facultatif <input name="precision" maxlength="200" placeholder="Exemple : avec du persil, deux morceaux"></label>
-    <label>Qualité <select name="qualite"><option value="rapide">Rapide, environ 90 photos par jour</option><option value="superieure">Supérieure, environ 7 photos par jour</option></select></label>
+    <label>Qualité <select name="qualite"><option value="standard">Standard, sans compte</option><option value="rapide" class="cf">FLUX rapide (Cloudflare)</option><option value="superieure" class="cf">FLUX supérieure (Cloudflare)</option></select></label>
     <p class="erreur" role="alert"></p>
     <div class="actions"><button type="button" id="p-retour">Annuler</button><button class="fort">Créer la photo</button></div>
   </form>
@@ -144,7 +145,7 @@
 
 <dialog id="d-ia"><form>
   <h2></h2>
-  <p>Les photos sont créées par FLUX, chez Cloudflare. Choisissez l’offre gratuite (« Free »). Elle s’arrête d’elle-même une fois le quota du jour atteint.</p>
+  <p>La qualité standard fonctionne déjà, sans aucun compte. Ceci est facultatif : FLUX, chez Cloudflare, peut donner des images plus précises. Choisissez l’offre gratuite (« Free »). Elle s’arrête d’elle-même une fois le quota du jour atteint.</p>
   <ol>
     <li>Ouvrez <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> et créez un compte.</li>
     <li>Dans le menu, ouvrez « AI », puis « Workers AI », puis « Use REST API ».</li>

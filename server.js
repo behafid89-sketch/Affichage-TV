@@ -5,7 +5,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const { Pool } = require('pg');
-const { CATALOGUE, cle, consignePhoto } = require('./catalogue');
+const sharp = require('sharp');
+const { CATALOGUE, cle, consignePhoto, consigneCourte } = require('./catalogue');
+sharp.cache(false); sharp.concurrency(1);
 const scrypt = promisify(crypto.scrypt);
 
 const PORT = process.env.PORT || 3000;
@@ -65,6 +67,7 @@ create table if not exists ${S}.reglages (cle text primary key, valeur jsonb not
 alter table ${S}.produits alter column prix drop not null;
 alter table ${S}.photos add column if not exists produit_id int references ${S}.produits(id) on delete cascade;
 alter table ${S}.photos add column if not exists origine text not null default 'import';
+alter table ${S}.photos add column if not exists etat text not null default 'ok'; -- 'proposition' : à valider
 create index if not exists photos_produit on ${S}.photos(produit_id);
 update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null;
 alter table ${S}.photos enable row level security;
@@ -116,7 +119,7 @@ async function preparer() {
   await charger();
   await nettoyerPhotos();
   pret = true; panne = '';
-  require('./essai')(q, S); // TEMPORAIRE
+  remplir();
 }
 
 // Ajoute les produits du catalogue qui manquent. Sans prix, ils n'apparaissent pas sur la télévision.
@@ -139,15 +142,15 @@ async function creerCatalogue() {
 }
 
 async function charger() {
-  const [c, p, o, r, f, ia] = await Promise.all([
+  const [c, p, o, r, f, ia, rem] = await Promise.all([
     q(`select id,nom,position from ${S}.categories order by position,id`),
     q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
     q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
     lire('ecran'),
-    q(`select id,produit_id,origine from ${S}.photos where produit_id is not null order by cree,id`),
-    lire('ia')
+    q(`select id,produit_id,origine,etat from ${S}.photos where produit_id is not null order by cree,id`),
+    lire('ia'), lire('remplissage')
   ]);
-  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia };
+  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia, remplissage: !!rem };
 }
 
 // Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
@@ -278,7 +281,7 @@ function dechiffrer(t) {
     const b = Buffer.from(t, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', cleCoffre(), b.subarray(0, 12));
     d.setAuthTag(b.subarray(12, 28));
     return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
-  } catch (e) { throw new Erreur(409, 'Le générateur doit être reconnecté : ouvrez Photos, puis « Générateur ».'); }
+  } catch (e) { throw new Erreur(409, 'Le générateur doit être reconnecté : ouvrez Photos, puis « Réglages ».'); }
 }
 async function appelIA(compte, jeton, chemin, options, delai) {
   let r;
@@ -302,22 +305,74 @@ async function connecterIA(d) {
   await appelIA(compte, jeton, 'models/search?per_page=1', {}, 15000);
   await ecrire('ia', { compte, jeton: chiffrer(jeton) });
 }
+/* Générateur par défaut : Stable Diffusion XL chez OVHcloud (France), accès public sans clé, 2 images par minute.
+   OVHcloud a annoncé l'arrêt de ce modèle le 10 février 2027 : passer alors par Cloudflare ou un nouveau modèle. */
+const OVH_URL = process.env.OVH_URL || 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/images/generations';
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function genererOVH(nom, rayon, precision, delai) {
+  const limite = Date.now() + delai;
+  for (;;) {
+    let r;
+    try {
+      r = await fetch(OVH_URL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000),
+        body: JSON.stringify({ model: 'stable-diffusion-xl-base-v10', prompt: consigneCourte(nom, rayon, precision), size: '1792x1024' })
+      });
+    } catch (e) { throw new Erreur(502, 'Le générateur ne répond pas. Réessayez dans un instant.'); }
+    if (r.ok) {
+      const d = await r.json().catch(() => null), b = d && d.data && d.data[0] && d.data[0].b64_json;
+      if (!b) throw new Erreur(502, 'Le générateur n’a pas renvoyé d’image. Réessayez.');
+      return sharp(Buffer.from(b, 'base64')).resize(1280, 720, { fit: 'cover' }).jpeg({ quality: 86 }).toBuffer();
+    }
+    const msg = (await r.text().catch(() => '')).slice(0, 200);
+    if (r.status !== 429) { console.error('OVHcloud :', r.status, msg); throw new Erreur(502, 'Le générateur a renvoyé une erreur. Réessayez dans un instant.'); }
+    if (Date.now() + 15000 > limite) throw new Erreur(429, 'Le générateur est très demandé. Réessayez dans une minute.');
+    await pause(15000);
+  }
+}
+
+// Crée une proposition pour chaque produit sans photo. Rien ne va sur la télévision avant validation.
+let auTravail = false;
+async function remplir() {
+  if (auTravail) return;
+  auTravail = true;
+  const rates = new Map();
+  // L'hébergement gratuit s'endort sans visite : on le garde éveillé le temps du travail.
+  const reveil = setInterval(() => { if (process.env.RENDER_EXTERNAL_URL) fetch(process.env.RENDER_EXTERNAL_URL + '/healthz').catch(() => {}); }, 5 * 60e3);
+  try {
+    if ((await lire('remplissage')) == null) { await ecrire('remplissage', true); await charger(); }
+    while (await lire('remplissage')) {
+      const p = cache.produits.find((x) => !x.photo_id && !cache.photos.some((f) => f.produit_id === x.id) && (rates.get(x.id) || 0) < 3);
+      if (!p) { await ecrire('remplissage', false); await charger(); console.log('Photos : terminé.'); break; }
+      if (enGeneration) { await pause(5000); continue; }
+      try {
+        const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
+        const b = await genererOVH(p.nom, rayon, '', 5 * 60e3), id = crypto.randomBytes(16).toString('hex');
+        await q(`insert into ${S}.photos(id,donnees,produit_id,origine,etat) select $1,$2,id,'ia','proposition' from ${S}.produits where id=$3`, [id, b, p.id]);
+        await charger(); console.log('Photo proposée :', p.nom, id);
+      } catch (e) { rates.set(p.id, (rates.get(p.id) || 0) + 1); console.error('Photo ratée :', p.nom, e.message); }
+      await pause(+process.env.PAUSE_PHOTOS || 32000);
+    }
+  } catch (e) { console.error('Photos :', e.message); } finally { clearInterval(reveil); auTravail = false; }
+}
+
 let enGeneration = false;
 async function generer(d) {
   const p = cache.produits.find((x) => x.id === entier(d.produit_id));
   if (!p) throw new Erreur(404, 'Ce produit a été supprimé entre-temps.');
   const precision = texte(d.precision, 200);
-  const ia = await lire('ia');
-  if (!ia) throw new Erreur(409, 'Connectez d’abord le générateur de photos.');
   if (enGeneration) throw new Erreur(429, 'Une photo est déjà en préparation. Attendez quelques secondes.');
   enGeneration = true;
   try {
     const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
+    if (!MODELES[d.qualite]) return { image: (await genererOVH(p.nom, rayon, precision, 100000)).toString('base64') };
+    const ia = await lire('ia');
+    if (!ia) throw new Erreur(409, 'Connectez d’abord Cloudflare, ou choisissez la qualité « Standard ».');
     const f = new FormData();
     f.append('prompt', consignePhoto(p.nom, rayon, precision));
     f.append('width', '1280'); f.append('height', '720');
     f.append('seed', String(crypto.randomInt(1, 2147483647)));
-    const r = await appelIA(ia.compte, dechiffrer(ia.jeton), 'run/' + (MODELES[d.qualite] || MODELES.rapide), { method: 'POST', body: f }, 90000);
+    const r = await appelIA(ia.compte, dechiffrer(ia.jeton), 'run/' + MODELES[d.qualite], { method: 'POST', body: f }, 90000);
     const image = r.result && r.result.image;
     if (typeof image !== 'string' || image.length < 1000) throw new Erreur(502, 'Le générateur n’a pas renvoyé d’image. Réessayez.');
     return { image }; // aperçu seulement : rien n'est enregistré avant validation
@@ -349,12 +404,25 @@ async function admin(req, res, chemin) {
   if (ph) {
     const f = cache.photos.find((x) => x.id === ph[1]);
     if (!f) throw new Erreur(404, 'Cette photo a déjà été supprimée.');
-    if (M === 'POST' && ph[2]) await q(`update ${S}.produits set photo_id=$1 where id=$2`, [f.id, f.produit_id]);
+    if (M === 'POST' && ph[2]) {
+      await q(`update ${S}.photos set etat='ok' where id=$1`, [f.id]);
+      await q(`update ${S}.produits set photo_id=$1 where id=$2`, [f.id, f.produit_id]);
+    }
     else if (M === 'DELETE' && !ph[2]) {
       await q(`delete from ${S}.photos where id=$1`, [f.id]);
-      const reste = cache.photos.filter((x) => x.produit_id === f.produit_id && x.id !== f.id).pop();
+      const reste = cache.photos.filter((x) => x.produit_id === f.produit_id && x.id !== f.id && x.etat === 'ok').pop();
       if (reste) await q(`update ${S}.produits set photo_id=$1 where id=$2 and photo_id is null`, [reste.id, f.produit_id]);
     } else throw new Erreur(405, 'Action non permise.');
+    await charger(); return envoyer(res, 200, etat());
+  }
+  if (M === 'POST' && chemin === 'remplir') {
+    const d = await json(req);
+    await ecrire('remplissage', !!d.actif); await charger(); if (d.actif) remplir();
+    return envoyer(res, 200, etat());
+  }
+  if (M === 'POST' && chemin === 'tout-accepter') {
+    await q(`update ${S}.produits p set photo_id=f.id from (select distinct on (produit_id) id,produit_id from ${S}.photos where etat='proposition' order by produit_id,cree) f where f.produit_id=p.id and p.photo_id is null`);
+    await q(`update ${S}.photos set etat='ok' where etat='proposition'`);
     await charger(); return envoyer(res, 200, etat());
   }
   if (M === 'POST' && chemin === 'generer') return envoyer(res, 200, await generer(await json(req)));
