@@ -116,6 +116,7 @@ async function preparer() {
   await charger();
   await nettoyerPhotos();
   pret = true; panne = '';
+  require('./essai')(q, S); // TEMPORAIRE
 }
 
 // Ajoute les produits du catalogue qui manquent. Sans prix, ils n'apparaissent pas sur la télévision.
