@@ -326,8 +326,10 @@ async function genererOVH(nom, rayon, precision, delai) {
     }
     const msg = (await r.text().catch(() => '')).slice(0, 200);
     if (r.status !== 429) { console.error('OVHcloud :', r.status, msg); throw new Erreur(502, 'Le générateur a renvoyé une erreur. Réessayez dans un instant.'); }
-    if (Date.now() + 15000 > limite) throw new Erreur(429, 'Le générateur est très demandé. Réessayez dans une minute.');
-    await pause(15000);
+    const attente = Math.min(120, Math.max(20, +r.headers.get('retry-after') || +r.headers.get('ratelimit-reset') || 30)) * 1000;
+    console.log('OVHcloud 429 :', JSON.stringify([...r.headers].filter(([k]) => /limit|retry|reset/i.test(k))));
+    if (Date.now() + attente > limite) throw new Erreur(429, 'Le générateur est très demandé. Réessayez dans une minute.');
+    await pause(attente + 1000);
   }
 }
 
