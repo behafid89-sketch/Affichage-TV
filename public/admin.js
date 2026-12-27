@@ -203,15 +203,15 @@ function dessinerPhotos() {
     .filter((p) => cle(p.nom).includes(t) && (!r.value || p.categorie_id === +r.value) && (!f || (f === 'valider' ? aValider(p).length : (f === 'avec') === !!p.photo_id)));
   $('#compte-photos').textContent = `${E.produits.filter((p) => p.photo_id).length} produits sur ${E.produits.length} ont une photo.`;
   const attente = E.photos.filter((x) => x.etat === 'proposition').length, manque = E.produits.filter((p) => !E.photos.some((x) => x.produit_id === p.id)).length;
-  $('#avis-ia').hidden = !attente && !manque;
-  $('#avis-ia p').textContent = (E.remplissage ? `Création des photos en cours : il en reste ${manque}. Comptez 10 à 30 minutes par groupe de six photos. Vous pouvez fermer cette page.` : manque ? `${manque} produits n’ont pas de photo.` : '')
+  $('#avis-ia').hidden = !attente && !manque && E.ia;
+  $('#avis-ia p').textContent = (E.ia && E.remplissage ? `Création des photos en cours : il en reste ${manque}.` : !E.ia ? 'Pour créer les photos de tous vos produits d’un coup, connectez le générateur gratuit. Vous pouvez aussi importer vos propres photos : touchez un produit.' : manque ? `${manque} produits n’ont pas de photo.` : '')
     + (attente ? ` ${attente} ${attente > 1 ? 'photos attendent' : 'photo attend'} votre accord : touchez un produit pour la voir en grand.` : '');
-  $('#b-remplir').hidden = !manque; $('#b-remplir').textContent = E.remplissage ? 'Arrêter' : 'Créer les photos manquantes';
+  $('#b-remplir').hidden = E.ia && !manque; $('#b-remplir').textContent = !E.ia ? 'Connecter le générateur' : E.remplissage ? 'Arrêter' : 'Créer les photos manquantes';
   $('#b-tout').hidden = !attente;
   $('#galerie').replaceChildren(...l.map((p) => {
     const v = aValider(p), n = E.photos.filter((x) => x.produit_id === p.id && x.etat === 'ok').length;
     return el('button', { className: 'tuile', onclick: () => ouvrirPhotos(p) }, image('image', p.photo_id || (v[0] && v[0].id)),
-      el('span', {}, p.nom), el('small', { className: v.length ? 'a-valider' : '' }, v.length ? 'À valider' : E.enCours.includes(p.id) ? 'En préparation…' : !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
+      el('span', {}, p.nom), el('small', { className: v.length ? 'a-valider' : '' }, v.length ? 'À valider' : !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
   }));
   if (!l.length) $('#galerie').append(el('p', { className: 'vide' }, 'Aucun produit ne correspond.'));
   if ($('#d-photos').open) ficherPhotos();
@@ -227,7 +227,6 @@ function ficherPhotos() {
   const p = E.produits.find((x) => x.id === produit);
   if (!p) return dp.close();
   const v = aValider(p);
-  $('#p-attente').hidden = !E.enCours.includes(p.id);
   $('#p-propositions').replaceChildren(...v.map((x) => el('div', {}, image('grande', x.id), el('p', {}, 'Cette photo ressemble-t-elle à votre produit ?'),
     el('div', { className: 'actions' }, el('button', { onclick: tenter(() => agir('DELETE', 'photos/' + x.id, null, 'Photo refusée')) }, 'Refuser'),
       el('button', { className: 'fort', onclick: tenter(async () => { await agir('POST', `photos/${x.id}/principale`, {}, 'Photo acceptée'); suivante(); }) }, 'Accepter')))));
@@ -247,12 +246,12 @@ function suivante() {
   if (!p) { info('Toutes les photos sont validées'); return dp.close(); }
   produit = p.id; $('h2', dp).textContent = p.nom; ficherPhotos(); dp.scrollTop = 0;
 }
-$('#b-remplir').onclick = tenter(() => agir('POST', 'remplir', { actif: !E.remplissage }));
+$('#b-remplir').onclick = tenter(async () => { if (!E.ia) return ouvrirIA(); await agir('POST', 'remplir', { actif: !E.remplissage }); });
 $('#b-tout').onclick = tenter(async () => { if (confirm('Accepter toutes les photos sans les vérifier une par une ?')) await agir('POST', 'tout-accepter', {}, 'Photos acceptées'); });
 setInterval(async () => { // suit l'avancement sans déranger une saisie en cours
-  if (!E || !(E.remplissage || E.enCours.length) || document.hidden || $('#v-photos').hidden || $('dialog[open]')) return;
+  if (!E || !E.remplissage || document.hidden || $('#v-photos').hidden || $('dialog[open]')) return;
   try { E = await api('GET', 'admin/etat'); if (!$('dialog[open]')) dessinerPhotos(); } catch (e) { /* prochain essai */ }
-}, 15000);
+}, 5000);
 const supprimerPhoto = (id) => tenter(async () => { if (confirm('Supprimer définitivement cette photo ?')) await agir('DELETE', 'photos/' + id, null, 'Photo supprimée'); })();
 $('#p-supprimer').onclick = () => supprimerPhoto(E.produits.find((x) => x.id === produit).photo_id);
 
@@ -282,16 +281,15 @@ $('#p-fichier').onchange = async (ev) => {
   const url = URL.createObjectURL(f);
   try { apercevoir(await lireImage(url), 'import'); } catch (e) { info(e.message); } finally { URL.revokeObjectURL(url); }
 };
-$('#p-generer').onclick = () => { $$('option.cf', dp).forEach((o) => { o.hidden = o.disabled = !E.ia; }); if (!E.ia) $('#p-reglages [name=qualite]').value = 'standard'; etape('p-reglages'); };
+$('#p-generer').onclick = () => { if (!E.ia) return ouvrirIA(); etape('p-reglages'); };
 $('#p-retour').onclick = () => { passage++; etape('p-fiche'); };
 $('#p-refuser').onclick = () => { passage++; essai = null; etape('p-fiche'); };
 
 async function creer(bouton) {
   const tour = ++passage, texte = bouton.textContent;
-  bouton.disabled = true; bouton.textContent = 'Envoi de la demande…';
+  bouton.disabled = true; bouton.textContent = 'Création en cours, patientez…';
   try {
     const d = await api('POST', 'admin/generer', demandeIA);
-    if (d.attente) { E = d.etat; dessiner(); etape('p-fiche'); $('#p-attente').hidden = false; return; }
     const i = await lireImage(`data:image/${d.image.startsWith('iVBOR') ? 'png' : d.image.startsWith('UklG') ? 'webp' : 'jpeg'};base64,${d.image}`);
     if (tour === passage && dp.open) apercevoir(i, 'ia');
   } finally { bouton.textContent = texte; bouton.disabled = false; }
@@ -310,9 +308,9 @@ $('#p-accepter').onclick = surApercu(async () => {
   essai = null; etape('p-fiche');
 });
 
-function ouvrirIA() { const d = ouvrir('#d-ia', E.ia ? 'Cloudflare est connecté' : 'Autre générateur, facultatif'); $('.supprimer', d).hidden = !E.ia; }
+function ouvrirIA() { const d = ouvrir('#d-ia', E.ia ? 'Cloudflare est connecté' : 'Connecter le générateur'); $('.supprimer', d).hidden = !E.ia; }
 $('#b-ia').onclick = ouvrirIA;
-formulaire($('#d-ia form'), async (v, f) => { await agir('POST', 'ia', v, 'Générateur connecté'); f.reset(); $('#d-ia').close(); });
+formulaire($('#d-ia form'), async (v, f) => { await agir('POST', 'ia', v, 'Connecté. Vos photos se préparent.'); f.reset(); $('#d-ia').close(); if (dp.open) dp.close(); });
 $('#d-ia .supprimer').onclick = tenter(async () => { if (confirm('Déconnecter le générateur ? Vos photos restent en place.')) { await agir('DELETE', 'ia', null, 'Générateur déconnecté'); $('#d-ia').close(); } });
 
 /* ---------- Écran TV ---------- */

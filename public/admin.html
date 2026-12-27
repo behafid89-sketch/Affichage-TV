@@ -117,7 +117,6 @@
 <dialog id="d-photos">
   <h2></h2>
   <div id="p-fiche">
-    <p class="avis" id="p-attente" hidden>Photo demandée. Elle arrivera ici dans 10 à 30 minutes, avec les boutons Accepter et Refuser. Vous pouvez fermer cette page.</p>
     <div id="p-propositions"></div>
     <div class="grande"></div>
     <p class="note" id="p-etat"></p>
@@ -130,7 +129,7 @@
   </div>
   <form id="p-reglages" hidden>
     <label>Précision pour la photo, facultatif <input name="precision" maxlength="200" placeholder="Exemple : avec du persil, deux morceaux"></label>
-    <label>Qualité <select name="qualite"><option value="standard">Standard, sans compte, 10 à 30 min</option><option value="rapide" class="cf">FLUX rapide, immédiat (Cloudflare)</option><option value="superieure" class="cf">FLUX supérieure, immédiat (Cloudflare)</option></select></label>
+    <label>Qualité <select name="qualite"><option value="rapide">Rapide, environ 90 photos par jour</option><option value="superieure">Supérieure, environ 7 photos par jour</option></select></label>
     <p class="erreur" role="alert"></p>
     <div class="actions"><button type="button" id="p-retour">Annuler</button><button class="fort">Créer la photo</button></div>
   </form>
@@ -146,7 +145,7 @@
 
 <dialog id="d-ia"><form>
   <h2></h2>
-  <p>La qualité standard fonctionne déjà, sans aucun compte. Ceci est facultatif : FLUX, chez Cloudflare, donne les photos tout de suite, sans file d’attente. Choisissez l’offre gratuite (« Free »). Elle s’arrête d’elle-même une fois le quota du jour atteint.</p>
+  <p>Les photos sont créées par FLUX, chez Cloudflare. Dès la connexion, une photo est préparée pour chaque produit qui n’en a pas. Choisissez l’offre gratuite (« Free »). Elle s’arrête d’elle-même une fois le quota du jour atteint.</p>
   <ol>
     <li>Ouvrez <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> et créez un compte.</li>
     <li>Dans le menu, ouvrez « AI », puis « Workers AI », puis « Use REST API ».</li>

@@ -62,13 +62,8 @@ const STYLE = 'Photorealistic professional food photography, shot on a full-fram
   'Horizontal wide composition, the whole product fully visible and centred with space around it, eye-level three-quarter view. ' +
   'Only this product, no other kind of meat. No text, no letters, no price, no label, no logo, no watermark, no people, no hands, no wine, no alcohol.';
 
-// Version courte pour les générateurs publics.
-function consigneCourte(nom, rayon, precision) {
-  const sujet = SUJETS.get(cle(nom)) || `fresh raw ${nom}, ${rayon}, butcher shop product`;
-  return `photo of ${sujet}${precision ? ', ' + precision : ''}, on a black slate board, dark black background, warm golden rim light, studio lighting, professional food photography, sharp focus`;
-}
 function consignePhoto(nom, rayon, precision) {
   const sujet = SUJETS.get(cle(nom)) || `the French butcher shop product "${nom}" (department: ${rayon}), fresh and accurately represented`;
   return `Subject: ${sujet}.` + (precision ? ` Extra details requested, in French: ${precision}.` : '') + ' ' + STYLE;
 }
-module.exports = { CATALOGUE, cle, consignePhoto, consigneCourte };
+module.exports = { CATALOGUE, cle, consignePhoto };
