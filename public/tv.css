@@ -1,51 +1,73 @@
 /* Écrit pour les anciens navigateurs de télévision : ni grid, ni flexbox, ni variables CSS.
-   1rem = 100 px sur un écran 1920 x 1080 (calculé dans tv.js). */
+   1rem = 100 px sur un écran 1920 x 1080 (calculé dans tv.js).
+   Noir #0d0a09, rouge #a01228, or #e2b654, ivoire #f6eee2 */
 @font-face { font-family: Marcellus; src: url(/marcellus.ttf); }
 @font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
-body { font-family: Hanken, Arial, sans-serif; color: #1d1416; cursor: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0a09; }
+body { font-family: Hanken, Arial, sans-serif; color: #f6eee2; cursor: none; }
 #scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
-#gauche { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #fff; }
+#gauche { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0d0a09; }
 .avec-promo #gauche { right: 6.1rem; }
-#tete { position: absolute; top: 0; left: .5rem; right: .5rem; height: 1.62rem; }
-#logo { position: absolute; left: 0; top: .28rem; width: 5.4rem; height: 1.14rem; }
-#rayon { position: absolute; right: 0; bottom: .3rem; margin: 0; font: 400 .74rem/1 Marcellus, Georgia, serif; color: #7b1023; }
+#tete { position: absolute; top: 0; left: .5rem; right: .5rem; height: 1.6rem; border-bottom: .02rem solid #6e5522; }
+#logo { position: absolute; left: 0; top: .25rem; width: 5.4rem; height: 1.14rem; }
+#rayon { position: absolute; right: 0; bottom: .36rem; margin: 0; font: 400 .74rem/1 Marcellus, Georgia, serif; color: #e2b654; }
+#mention { display: none; position: absolute; right: 0; bottom: .06rem; font-size: .2rem; line-height: 1.2; color: #b3a593; }
 
-#etal { position: absolute; top: 1.62rem; left: .35rem; right: .35rem; bottom: .35rem; }
-.avec-message #etal { bottom: 1.05rem; }
+#etal { position: absolute; top: 1.72rem; left: .35rem; right: .35rem; bottom: .25rem; }
+.avec-message #etal { bottom: .95rem; }
 .page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; -webkit-transition: opacity .7s; transition: opacity .7s; }
 .page.vue { opacity: 1; }
 .produit { position: absolute; }
 .carte { position: absolute; top: .12rem; left: .15rem; right: .15rem; bottom: .12rem; }
-.photo { position: absolute; top: 0; left: 0; right: 0; bottom: 1.2rem; background: #f1ebe7 center/cover no-repeat; }
-.photo.vide { background: #f6f1ee url(/h.png) center/auto 46% no-repeat; }
+.photo { position: absolute; top: 0; left: 0; right: 0; bottom: 1.2rem; background: #1a1412 center/cover no-repeat; }
+.photo.vide { background: #1a1412 url(/h.png) center/auto 46% no-repeat; }
 .nom { position: absolute; left: 0; bottom: 0; right: 2.75rem; height: 1.12rem; }
-.nom b { display: block; margin-top: .14rem; font: 400 .4rem/1.08 Marcellus, Georgia, serif; max-height: .87rem; overflow: hidden; }
-.nom.long b { font-size: .33rem; }
-.nom i { display: block; font: 400 .23rem/1.2 Hanken, Arial, sans-serif; color: #6d5c5f; margin-top: .03rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nom b { display: block; margin-top: .14rem; font: 400 .4rem/1.2 Marcellus, Georgia, serif; max-height: .96rem; overflow: hidden; }
+.nom.long b { font-size: .32rem; max-height: .77rem; }
+.nom i { display: block; font: 400 .23rem/1.2 Hanken, Arial, sans-serif; color: #c9bba9; margin-top: .03rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* L'étiquette : le pique-prix planté dans la viande */
-.etiquette { position: absolute; right: 0; bottom: .1rem; min-width: 2.1rem; padding: .16rem .2rem .13rem; background: #7b1023; color: #fff; text-align: center; white-space: nowrap; }
-.etiquette:before { content: ""; position: absolute; left: 50%; top: -.34rem; margin-left: -.03rem; width: .06rem; height: .34rem; background: #c79a2b; }
+.etiquette { position: absolute; right: 0; bottom: .1rem; min-width: 2.1rem; padding: .16rem .2rem .13rem; background: #a01228; color: #fff; text-align: center; white-space: nowrap; }
+.etiquette:before { content: ""; position: absolute; left: 50%; top: -.34rem; margin-left: -.03rem; width: .06rem; height: .34rem; background: #e2b654; }
 .prix { font-weight: 800; font-size: .74rem; line-height: 1; letter-spacing: -.01em; }
 .prix small { font-size: .55em; font-weight: 700; letter-spacing: 0; vertical-align: .5em; margin-left: .04em; }
 .unite { font-size: .25rem; line-height: 1.15; }
 .ancien { font-size: .28rem; line-height: 1.1; text-decoration: line-through; }
-.en-promo .etiquette { background: #e9bf4a; color: #3a0510; }
-
-/* Trois colonnes et plus : l'étiquette monte sur la photo, le nom garde toute la largeur. */
-.serre .nom { right: 0; }
-.serre .etiquette { bottom: 1.2rem; right: .12rem; }
-.serre .etiquette:before { height: .26rem; top: -.26rem; }
+.en-promo .etiquette { background: #e2b654; color: #2a0409; }
+/* Trois colonnes et plus : photo entière, nom dessous sur toute la largeur, puis le prix */
+.serre .photo { bottom: 1.6rem; }
+.serre .nom { right: 0; height: 1.52rem; }
+.serre .nom b, .serre .nom.long b { margin-top: .1rem; font-size: .38rem; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
+.serre .nom.long b { font-size: .31rem; line-height: 1.47; }
+.serre .nom i { width: 1.1rem; font-size: .2rem; white-space: normal; max-height: .84rem; margin-top: .08rem; }
+.serre .etiquette { bottom: .08rem; min-width: 0; padding: .09rem .16rem; font-size: 0; line-height: 0; }
+.serre .etiquette:before { display: none; }
+.serre .etiquette .prix, .serre .etiquette .unite, .serre .etiquette .ancien { display: inline-block; vertical-align: middle; }
+.serre .etiquette .prix { font-size: .62rem; }
+.serre .etiquette .unite { margin-left: .1rem; }
+.serre .etiquette .ancien { margin-right: .1rem; font-size: .24rem; }
+.serre .en-promo .nom i { display: none; }
+/* Case large : photo 16:9 à gauche, nom et prix à droite */
+.large .photo { right: auto; bottom: auto; }
+.large .nom { top: 0; bottom: 0; right: 0; height: auto; }
+.large .nom b, .large .nom.long b { margin-top: .02rem; font-size: .5rem; max-height: 1.2rem; }
+.large .nom i { font-size: .28rem; }
+.large .etiquette { left: 0; right: auto; bottom: .05rem; }
+.large .etiquette:before { display: none; }
+.geant .nom b, .geant .nom.long b { margin-top: 1.5rem; font-size: .85rem; max-height: 2.1rem; }
+.geant .nom i { font-size: .4rem; }
+.geant .etiquette { bottom: 1.5rem; padding: .3rem .5rem; }
+.geant .prix { font-size: 1.4rem; }
+.geant .unite { font-size: .4rem; }
 
 #promos { display: none; z-index: 1; position: absolute; top: 0; right: 0; bottom: 0; width: 6.1rem; background: #7b1023; color: #fff; overflow: hidden; }
 .avec-promo #promos { display: block; }
 .promo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; -webkit-transform: translateY(100%); transform: translateY(100%); -webkit-transition: -webkit-transform .9s; transition: transform .9s; background: #7b1023; }
 .promo.vue { -webkit-transform: none; transform: none; }
 .promo.sortie { -webkit-transform: translateY(-100%); transform: translateY(-100%); }
-.promo .image { position: absolute; top: 0; left: 0; right: 0; height: 40%; background: #5d0b19 center/cover no-repeat; }
-.promo .image.vide { background: #fff url(/logo.png) center/82% auto no-repeat; }
-.promo .texte { position: absolute; top: 40%; left: .45rem; right: .45rem; bottom: 0; }
+.promo .image { position: absolute; top: 0; left: 0; right: 0; height: 36%; background: #1a1412 center/cover no-repeat; border-bottom: .05rem solid #e2b654; }
+.promo .image.vide { background: #0d0a09 url(/logo-or.png) center/82% auto no-repeat; }
+.promo .texte { position: absolute; top: 37%; left: .45rem; right: .45rem; bottom: 0; }
 .promo h2 { margin: .36rem 0 0; font: 400 .66rem/1.2 Marcellus, Georgia, serif; max-height: 1.6rem; overflow: hidden; }
 .promo h2.long { font-size: .5rem; max-height: 1.2rem; }
 .promo p { margin: .06rem 0 0; font-size: .3rem; line-height: 1.25; max-height: .75rem; overflow: hidden; color: #f3dfe2; }
@@ -55,11 +77,11 @@ body { font-family: Hanken, Arial, sans-serif; color: #1d1416; cursor: none; }
 .promo .unite { font-size: .4rem; color: #f2cd62; }
 .promo .fin { font-size: .28rem; margin-top: .1rem; min-height: .34rem; }
 
-#message { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; line-height: .8rem; padding: 0 .5rem; background: #1d1416; color: #fff; font-size: .36rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#message { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: .8rem; line-height: .8rem; padding: 0 .5rem; background: #a01228; color: #fff; font-size: .36rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avec-message #message { display: block; }
-#attente { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #fff; text-align: center; }
+#attente { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0d0a09; text-align: center; }
 #attente img { width: 11rem; margin-top: 3.4rem; }
-#attente p { font-size: .42rem; color: #6d5c5f; }
+#attente p { font-size: .42rem; color: #c9bba9; }
 .pret #attente { display: none; }
-#aide-plein { display: none; z-index: 2; position: absolute; left: 50%; bottom: 1.3rem; width: 9rem; margin-left: -4.5rem; padding: .22rem 0; background: #1d1416; color: #fff; font-size: .38rem; text-align: center; }
-#coupure { display: none; position: absolute; left: .1rem; top: .1rem; width: .13rem; height: .13rem; border-radius: 50%; background: #d08a00; }
+#aide-plein { display: none; z-index: 2; position: absolute; left: 50%; bottom: 1.3rem; width: 9rem; margin-left: -4.5rem; padding: .22rem 0; background: #f6eee2; color: #1d1416; font-size: .38rem; text-align: center; }
+#coupure { display: none; position: absolute; left: .1rem; top: .1rem; width: .13rem; height: .13rem; border-radius: 50%; background: #ffa51f; }

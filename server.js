@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { promisify } = require('util');
 const { Pool } = require('pg');
+const { CATALOGUE, cle, consignePhoto } = require('./catalogue');
 const scrypt = promisify(crypto.scrypt);
 
 const PORT = process.env.PORT || 3000;
@@ -13,7 +14,7 @@ const S = 'affichage_tv'; // schéma séparé : invisible depuis l'API publique 
 const SESSION_JOURS = 30;
 const CATEGORIES = ['Bœuf', 'Agneau', 'Veau', 'Volaille', 'Abats', 'Canard', 'Rôtis', 'Charcuterie', 'Boisson', 'Grillades'];
 const UNITES = ['kg', 'pièce', 'lot', 'barquette', '100 g'];
-const REGLAGES = { message: '', duree_page: 12, duree_promo: 8 };
+const REGLAGES = { message: '', duree_page: 12, duree_promo: 8, mention: true };
 
 class Erreur extends Error { constructor(code, msg) { super(msg); this.code_http = code; } }
 
@@ -61,6 +62,11 @@ create table if not exists ${S}.promotions (
   photo_id text references ${S}.photos(id) on delete set null,
   debut date, fin date, active boolean not null default true, position int not null default 0);
 create table if not exists ${S}.reglages (cle text primary key, valeur jsonb not null);
+alter table ${S}.produits alter column prix drop not null;
+alter table ${S}.photos add column if not exists produit_id int references ${S}.produits(id) on delete cascade;
+alter table ${S}.photos add column if not exists origine text not null default 'import';
+create index if not exists photos_produit on ${S}.photos(produit_id);
+update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null;
 alter table ${S}.photos enable row level security;
 alter table ${S}.categories enable row level security;
 alter table ${S}.produits enable row level security;
@@ -98,6 +104,7 @@ async function preparer() {
     for (let i = 0; i < CATEGORIES.length; i++) await q(`insert into ${S}.categories(nom,position) values($1,$2)`, [CATEGORIES[i], i]);
     await ecrire('categories_creees', true);
   }
+  if (!(await lire('catalogue_cree'))) { await creerCatalogue(); await ecrire('catalogue_cree', true); }
   // Mot de passe oublié : changer ADMIN_PASSWORD chez l'hébergeur le réinitialise.
   if (!(await verifier(env, await lire('mdp_hebergeur')))) {
     const h = await hacher(env);
@@ -111,18 +118,39 @@ async function preparer() {
   pret = true; panne = '';
 }
 
+// Ajoute les produits du catalogue qui manquent. Sans prix, ils n'apparaissent pas sur la télévision.
+async function creerCatalogue() {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    const rayons = (await c.query(`select id,nom from ${S}.categories`)).rows;
+    const connus = new Set((await c.query(`select nom from ${S}.produits`)).rows.map((p) => cle(p.nom)));
+    for (const [rayon, liste] of Object.entries(CATALOGUE)) {
+      let k = rayons.find((x) => cle(x.nom) === cle(rayon));
+      if (!k) { k = (await c.query(`insert into ${S}.categories(nom,position) values($1,(select coalesce(max(position),0)+1 from ${S}.categories)) returning id,nom`, [rayon])).rows[0]; rayons.push(k); }
+      for (const nom of Object.keys(liste)) {
+        if (connus.has(cle(nom))) continue;
+        await c.query(`insert into ${S}.produits(nom,categorie_id,prix,position) values($1,$2,null,(select coalesce(max(position),0)+1 from ${S}.produits))`, [nom, k.id]);
+      }
+    }
+    await c.query('commit');
+  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+}
+
 async function charger() {
-  const [c, p, o, r] = await Promise.all([
+  const [c, p, o, r, f, ia] = await Promise.all([
     q(`select id,nom,position from ${S}.categories order by position,id`),
     q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
     q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
-    lire('ecran')
+    lire('ecran'),
+    q(`select id,produit_id,origine from ${S}.photos where produit_id is not null order by cree,id`),
+    lire('ia')
   ]);
-  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r) };
+  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia };
 }
 
 // Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
-const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - interval '1 day'
+const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - interval '1 day' and produit_id is null
   and not exists (select 1 from ${S}.produits where photo_id=f.id)
   and not exists (select 1 from ${S}.promotions where photo_id=f.id)`);
 
@@ -135,6 +163,8 @@ function vueTele(c, jour) {
   const parProduit = new Map(c.produits.map((p) => [p.id, p]));
   const promoDe = new Map();
   const promos = [];
+  const ia = new Set((c.photos || []).filter((f) => f.origine === 'ia').map((f) => f.id));
+  const illustre = (id) => !!(c.reglages.mention && id && ia.has(id));
   for (const o of actives) {
     const p = o.produit_id && parProduit.get(o.produit_id);
     if (p && !p.visible) continue;
@@ -142,15 +172,16 @@ function vueTele(c, jour) {
     promos.push({
       titre: o.titre || (p ? p.nom : ''), detail: o.detail || (p ? p.detail : ''), prix: o.prix,
       ancien: p ? (o.unite === p.unite && p.prix > o.prix ? p.prix : null) : o.ancien_prix,
-      unite: o.unite, photo: o.photo_id || (p && p.photo_id) || null, fin: o.fin
+      unite: o.unite, photo: o.photo_id || (p && p.photo_id) || null, fin: o.fin,
+      illustration: illustre(o.photo_id || (p && p.photo_id))
     });
   }
   const rayons = c.categories.map((k) => ({
     nom: k.nom,
-    produits: c.produits.filter((p) => p.visible && p.categorie_id === k.id).map((p) => {
+    produits: c.produits.filter((p) => p.visible && p.prix != null && p.categorie_id === k.id).map((p) => {
       const o = promoDe.get(p.id);
       const ok = o && o.unite === p.unite && o.prix < p.prix;
-      return { nom: p.nom, detail: p.detail, prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id };
+      return { nom: p.nom, detail: p.detail, prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) };
     })
   })).filter((k) => k.produits.length);
   return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo };
@@ -231,6 +262,67 @@ function essais(cle) {
 }
 setInterval(() => { for (const [k, e] of echecs) if (Date.now() - e.t > QUART) echecs.delete(k); }, QUART).unref();
 
+/* ---------- Génération de photos : FLUX.2 chez Cloudflare Workers AI ---------- */
+const IA_URL = process.env.IA_URL || 'https://api.cloudflare.com/client/v4'; // remplacé seulement pour les tests
+const MODELES = { rapide: '@cf/black-forest-labs/flux-2-klein-4b', superieure: '@cf/black-forest-labs/flux-2-klein-9b' };
+// La clé est chiffrée avant d'aller dans la base et n'est jamais renvoyée au téléphone.
+const cleCoffre = () => crypto.createHash('sha256').update('coffre-ia:' + (process.env.DB_PASSWORD || process.env.DATABASE_URL)).digest();
+function chiffrer(t) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', cleCoffre(), iv);
+  const d = Buffer.concat([c.update(t, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), d]).toString('base64');
+}
+function dechiffrer(t) {
+  try {
+    const b = Buffer.from(t, 'base64'), d = crypto.createDecipheriv('aes-256-gcm', cleCoffre(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+  } catch (e) { throw new Erreur(409, 'Le générateur doit être reconnecté : ouvrez Photos, puis « Générateur ».'); }
+}
+async function appelIA(compte, jeton, chemin, options, delai) {
+  let r;
+  try { r = await fetch(`${IA_URL}/accounts/${compte}/ai/${chemin}`, Object.assign({ headers: { Authorization: 'Bearer ' + jeton }, signal: AbortSignal.timeout(delai) }, options)); }
+  catch (e) { throw new Erreur(502, 'Le générateur ne répond pas. Réessayez dans un instant.'); }
+  const d = await r.json().catch(() => null);
+  if (r.ok && d && d.success !== false) return d;
+  const err = (d && d.errors && d.errors[0]) || {}, msg = String(err.message || '');
+  console.error('Générateur :', r.status, err.code || '', msg.slice(0, 200));
+  if (err.code === 4006 || /neurons|daily free allocation/i.test(msg)) throw new Erreur(429, 'Le quota gratuit du jour est épuisé. Il revient chaque nuit, vers 1 h ou 2 h.');
+  if (r.status === 429) throw new Erreur(429, 'Le générateur est très demandé. Réessayez dans une minute.');
+  if (r.status === 401 || r.status === 403 || err.code === 10000) throw new Erreur(400, 'Cloudflare refuse cette clé. Vérifiez l’identifiant de compte et la clé.');
+  if (r.status === 404 || err.code === 7003) throw new Erreur(400, 'Identifiant de compte Cloudflare introuvable.');
+  if (/flagged|nsfw|safety/i.test(msg)) throw new Erreur(422, 'Le générateur a refusé cette image. Modifiez la précision et réessayez.');
+  throw new Erreur(502, 'Le générateur a renvoyé une erreur. Réessayez dans un instant.');
+}
+async function connecterIA(d) {
+  const compte = String(d.compte || '').trim().toLowerCase(), jeton = String(d.jeton || '').trim();
+  if (!/^[a-f0-9]{32}$/.test(compte)) throw new Erreur(400, 'L’identifiant de compte doit contenir 32 caractères (chiffres et lettres de a à f).');
+  if (!/^[\w-]{30,200}$/.test(jeton)) throw new Erreur(400, 'La clé semble incomplète. Copiez-la en entier.');
+  await appelIA(compte, jeton, 'models/search?per_page=1', {}, 15000);
+  await ecrire('ia', { compte, jeton: chiffrer(jeton) });
+}
+let enGeneration = false;
+async function generer(d) {
+  const p = cache.produits.find((x) => x.id === entier(d.produit_id));
+  if (!p) throw new Erreur(404, 'Ce produit a été supprimé entre-temps.');
+  const precision = texte(d.precision, 200);
+  const ia = await lire('ia');
+  if (!ia) throw new Erreur(409, 'Connectez d’abord le générateur de photos.');
+  if (enGeneration) throw new Erreur(429, 'Une photo est déjà en préparation. Attendez quelques secondes.');
+  enGeneration = true;
+  try {
+    const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
+    const f = new FormData();
+    f.append('prompt', consignePhoto(p.nom, rayon, precision));
+    f.append('width', '1280'); f.append('height', '720');
+    f.append('seed', String(crypto.randomInt(1, 2147483647)));
+    const r = await appelIA(ia.compte, dechiffrer(ia.jeton), 'run/' + (MODELES[d.qualite] || MODELES.rapide), { method: 'POST', body: f }, 90000);
+    const image = r.result && r.result.image;
+    if (typeof image !== 'string' || image.length < 1000) throw new Erreur(502, 'Le générateur n’a pas renvoyé d’image. Réessayez.');
+    return { image }; // aperçu seulement : rien n'est enregistré avant validation
+  } finally { enGeneration = false; }
+}
+
 /* ---------- API administrateur ---------- */
 const TABLES = { produits: 'produits', promotions: 'promotions', categories: 'categories' };
 const etat = () => Object.assign({}, cache, { aujourdhui: jourParis(), tele: { depuis: tele.vue ? Math.round((Date.now() - tele.vue) / 1000) : null, ua: tele.ua, plein: tele.plein } });
@@ -239,15 +331,37 @@ async function admin(req, res, chemin) {
   const M = req.method;
   if (M === 'GET' && chemin === 'etat') return envoyer(res, 200, etat());
   if (M === 'POST' && chemin === 'photos') {
+    const s = new URL(req.url, 'http://x').searchParams;
+    const pid = s.get('produit') ? entier(s.get('produit')) : null;
     const b = await recevoir(req, 3e6);
     if (!(b.length > 100 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)) throw new Erreur(400, "Cette image n'est pas lisible. Choisissez une autre photo.");
     const id = crypto.randomBytes(16).toString('hex');
-    await q(`insert into ${S}.photos(id,donnees) values($1,$2)`, [id, b]);
+    if (pid && !cache.produits.some((p) => p.id === pid)) throw new Erreur(404, 'Ce produit a été supprimé entre-temps.');
+    await q(`insert into ${S}.photos(id,donnees,produit_id,origine) values($1,$2,$3,$4)`, [id, b, pid, s.get('origine') === 'ia' ? 'ia' : 'import']);
+    if (pid) { // la photo validée devient la principale, l'ancienne reste en secondaire
+      await q(`update ${S}.produits set photo_id=$1 where id=$2`, [id, pid]);
+      await charger(); return envoyer(res, 200, etat());
+    }
     return envoyer(res, 200, { id });
   }
+  const ph = /^photos\/([a-f0-9]{32})(\/principale)?$/.exec(chemin);
+  if (ph) {
+    const f = cache.photos.find((x) => x.id === ph[1]);
+    if (!f) throw new Erreur(404, 'Cette photo a déjà été supprimée.');
+    if (M === 'POST' && ph[2]) await q(`update ${S}.produits set photo_id=$1 where id=$2`, [f.id, f.produit_id]);
+    else if (M === 'DELETE' && !ph[2]) {
+      await q(`delete from ${S}.photos where id=$1`, [f.id]);
+      const reste = cache.photos.filter((x) => x.produit_id === f.produit_id && x.id !== f.id).pop();
+      if (reste) await q(`update ${S}.produits set photo_id=$1 where id=$2 and photo_id is null`, [reste.id, f.produit_id]);
+    } else throw new Erreur(405, 'Action non permise.');
+    await charger(); return envoyer(res, 200, etat());
+  }
+  if (M === 'POST' && chemin === 'generer') return envoyer(res, 200, await generer(await json(req)));
+  if (chemin === 'ia' && M === 'POST') { await connecterIA(await json(req)); await charger(); return envoyer(res, 200, etat()); }
+  if (chemin === 'ia' && M === 'DELETE') { await q(`delete from ${S}.reglages where cle='ia'`); await charger(); return envoyer(res, 200, etat()); }
   if (M === 'POST' && chemin === 'reglages') {
     const d = await json(req);
-    await ecrire('ecran', { message: texte(d.message, 140), duree_page: borne(d.duree_page, 5, 60), duree_promo: borne(d.duree_promo, 4, 60) });
+    await ecrire('ecran', { message: texte(d.message, 140), duree_page: borne(d.duree_page, 5, 60), duree_promo: borne(d.duree_promo, 4, 60), mention: d.mention !== false });
     await charger(); return envoyer(res, 200, etat());
   }
   if (M === 'POST' && chemin === 'motdepasse') {
@@ -280,7 +394,7 @@ async function admin(req, res, chemin) {
       if (m[1] === 'categories') v = { nom: texte(d.nom, 30, 'Nom du rayon') };
       else if (m[1] === 'produits') v = {
         nom: texte(d.nom, 60, 'Nom'), detail: texte(d.detail, 60), categorie_id: entier(d.categorie_id),
-        prix: centimes(d.prix, 'Prix'), unite: unite(d.unite), photo_id: photo(d.photo_id), visible: d.visible !== false
+        prix: String(d.prix == null ? '' : d.prix).trim() ? centimes(d.prix, 'Prix') : null, unite: unite(d.unite), photo_id: photo(d.photo_id), visible: d.visible !== false
       };
       else {
         const pid = d.produit_id ? entier(d.produit_id) : null;
@@ -298,6 +412,7 @@ async function admin(req, res, chemin) {
       if (id) r = await q(`update ${table} set ${k.map((c, i) => `${c}=$${i + 1}`).join(',')} where id=$${k.length + 1}`, [...vals, id]);
       else await q(`insert into ${table}(${k.join(',')},position) values(${k.map((_, i) => '$' + (i + 1)).join(',')},(select coalesce(max(position),0)+1 from ${table}))`, vals);
     }
+    if (m[1] === 'produits') await q(`update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null`);
     if (r && !r.rowCount) { await charger(); throw new Erreur(404, 'Cet élément a été supprimé entre-temps.'); }
   } else throw new Erreur(405, 'Action non permise.');
   await charger();
@@ -382,4 +497,4 @@ if (require.main === module) {
   setInterval(() => { if (pret) nettoyerPhotos().catch(() => {}); }, 6 * 3600e3);
   process.on('SIGTERM', () => { serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
 }
-module.exports = { lireAdresse, vueTele, centimes };
+module.exports = { lireAdresse, vueTele, centimes, chiffrer, dechiffrer };

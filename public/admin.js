@@ -10,7 +10,8 @@ function el(b, props = {}, ...enfants) {
   e.append(...enfants.filter((x) => x != null));
   return e;
 }
-const euros = (c) => (c / 100).toFixed(2).replace('.', ',');
+const cle = (s) => s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const euros = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 let minuterie;
 function info(t) { const i = $('#info'); i.textContent = t; i.className = 'vue'; clearTimeout(minuterie); minuterie = setTimeout(() => (i.className = ''), 2600); }
 
@@ -91,16 +92,16 @@ function statut(o) {
 const date = (s) => s.split('-').reverse().join('/');
 
 function dessiner() {
-  const lp = $('#l-produits'); lp.replaceChildren();
+  const lp = $('#l-produits'); lp.replaceChildren(); const cherche = cle($('#cherche-produit').value.trim());
   for (const k of E.categories) {
     const l = E.produits.filter((p) => p.categorie_id === k.id);
-    if (!l.length) continue;
+    if (!l.some((p) => cle(p.nom).includes(cherche))) continue;
     lp.append(el('h2', { className: 'rayon' }, k.nom));
-    l.forEach((p, i) => lp.append(el('div', { className: 'ligne' + (p.visible ? '' : ' masque') },
+    l.forEach((p, i) => cle(p.nom).includes(cherche) && lp.append(el('div', { className: 'ligne' + (p.visible ? '' : ' masque') },
       poserPhoto(el('div'), p.photo_id),
       el('button', { className: 'quoi', onclick: () => editerProduit(p) }, el('b', {}, p.nom),
-        el('span', {}, [p.detail, p.visible ? '' : 'Masqué sur la TV', enPromo(p) ? 'En promo' : ''].filter(Boolean).join(', '))),
-      el('button', { className: 'prix', ariaLabel: `Changer le prix de ${p.nom}, ${euros(p.prix)} euros`, onclick: () => editerPrix(p) }, euros(p.prix) + ' €'),
+        el('span', {}, [p.detail, p.visible ? '' : 'Masqué sur la TV', p.prix == null ? 'Sans prix, absent de la TV' : '', enPromo(p) ? 'En promo' : ''].filter(Boolean).join(', '))),
+      el('button', { className: 'prix' + (p.prix == null ? ' sans-prix' : ''), ariaLabel: p.prix == null ? `Fixer le prix de ${p.nom}` : `Changer le prix de ${p.nom}, ${euros(p.prix)} euros`, onclick: () => editerPrix(p) }, p.prix == null ? 'Prix ?' : euros(p.prix) + ' €'),
       el('div', { className: 'outils' },
         el('button', { onclick: tenter(() => agir('POST', `produits/${p.id}/visible`, { visible: !p.visible }, p.visible ? 'Produit masqué' : 'Produit affiché')) }, p.visible ? 'Masquer' : 'Afficher'),
         el('button', { disabled: i === 0, onclick: tenter(() => agir('POST', `produits/${p.id}/deplacer`, { sens: 'haut' })) }, 'Monter'),
@@ -108,6 +109,7 @@ function dessiner() {
   }
   if (!E.produits.length) lp.append(el('p', { className: 'vide' }, 'Aucun produit pour le moment. Ajoutez le premier : il apparaîtra sur la télévision en quelques secondes.'));
 
+  dessinerPhotos();
   const lo = $('#l-promos'); lo.replaceChildren();
   E.promotions.forEach((o, i) => {
     const p = E.produits.find((x) => x.id === o.produit_id);
@@ -172,7 +174,7 @@ function promoLiee() { const lie = !!fp.produit_id.value; $('.libre', fp).hidden
 fp.produit_id.onchange = () => { promoLiee(); const p = E.produits.find((x) => x.id === +fp.produit_id.value); if (p) fp.unite.value = p.unite; };
 function editerPromo(o) {
   cible = o; const d = ouvrir('#d-promo', o ? 'Modifier la promo' : 'Ajouter une promo');
-  fp.produit_id.replaceChildren(new Option('Aucun, promo libre', ''), ...E.produits.map((p) => new Option(`${p.nom} (${euros(p.prix)} €)`, p.id)));
+  fp.produit_id.replaceChildren(new Option('Aucun, promo libre', ''), ...E.produits.map((p) => new Option(p.prix == null ? p.nom : `${p.nom} (${euros(p.prix)} €)`, p.id)));
   if (o) {
     fp.produit_id.value = o.produit_id || ''; for (const k of ['titre', 'detail', 'unite', 'debut', 'fin']) fp[k].value = o[k] || '';
     fp.prix.value = euros(o.prix); fp.ancien_prix.value = o.ancien_prix ? euros(o.ancien_prix) : '';
@@ -186,8 +188,111 @@ formulaire(fp, async (v) => {
 });
 $('#d-promo .supprimer').onclick = tenter(async () => { if (confirm('Supprimer cette promo ?')) { await agir('DELETE', 'promotions/' + cible.id, null, 'Promo supprimée'); fermerTout(); } });
 
+/* ---------- Bibliothèque de photos ---------- */
+$('#cherche-produit').oninput = () => dessiner();
+for (const s of ['#cherche-photo', '#filtre-rayon', '#filtre-photo']) $(s).addEventListener('input', dessinerPhotos);
+function image(classe, id) { const e = el('div', { className: classe + (id ? ' pleine' : '') }); if (id) e.style.backgroundImage = `url(/photo/${id}.jpg)`; return e; }
+
+function dessinerPhotos() {
+  const r = $('#filtre-rayon'), garde = r.value;
+  r.replaceChildren(new Option('Tous les rayons', ''), ...E.categories.map((k) => new Option(k.nom, k.id)));
+  r.value = garde; if (r.selectedIndex < 0) r.value = '';
+  const t = cle($('#cherche-photo').value.trim()), f = $('#filtre-photo').value;
+  const l = E.categories.flatMap((k) => E.produits.filter((p) => p.categorie_id === k.id))
+    .filter((p) => cle(p.nom).includes(t) && (!r.value || p.categorie_id === +r.value) && (!f || (f === 'avec') === !!p.photo_id));
+  $('#compte-photos').textContent = `${E.produits.filter((p) => p.photo_id).length} produits sur ${E.produits.length} ont une photo.`;
+  $('#avis-ia').hidden = E.ia;
+  $('#galerie').replaceChildren(...l.map((p) => {
+    const n = E.photos.filter((x) => x.produit_id === p.id).length;
+    return el('button', { className: 'tuile', onclick: () => ouvrirPhotos(p) }, image('image', p.photo_id),
+      el('span', {}, p.nom), el('small', {}, !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
+  }));
+  if (!l.length) $('#galerie').append(el('p', { className: 'vide' }, 'Aucun produit ne correspond.'));
+  if ($('#d-photos').open) ficherPhotos();
+}
+
+const dp = $('#d-photos');
+let produit = null, essai = null, demandeIA = null, passage = 0;
+function etape(n) { for (const k of ['p-fiche', 'p-reglages', 'p-apercu']) $('#' + k).hidden = k !== n; $$('.erreur', dp).forEach((e) => (e.textContent = '')); dp.scrollTop = 0; }
+function ouvrirPhotos(p) { produit = p.id; essai = null; $('h2', dp).textContent = p.nom; etape('p-fiche'); ficherPhotos(); dp.showModal(); }
+dp.addEventListener('close', () => { passage++; essai = null; });
+
+function ficherPhotos() {
+  const p = E.produits.find((x) => x.id === produit);
+  if (!p) return dp.close();
+  $('#p-fiche .grande').replaceWith(image('grande', p.photo_id));
+  $('#p-etat').textContent = !p.photo_id ? 'Pas encore de photo : le logo est affiché à la place.'
+    : p.prix == null ? 'Photo principale. Fixez un prix pour afficher ce produit sur la télévision.' : p.visible ? 'Photo principale, affichée sur la télévision.' : 'Photo principale. Ce produit est masqué sur la télévision.';
+  $('#p-generer').textContent = p.photo_id ? 'Générer une nouvelle photo' : 'Générer une photo';
+  $('#p-supprimer').hidden = !p.photo_id;
+  const autres = E.photos.filter((x) => x.produit_id === p.id && x.id !== p.photo_id);
+  $('#p-autres').replaceChildren(...(autres.length ? [el('h3', {}, 'Photos secondaires'), el('div', { className: 'deux' }, ...autres.map((x) => el('div', {}, image('grande', x.id),
+    el('button', { onclick: tenter(() => agir('POST', `photos/${x.id}/principale`, {}, 'Photo principale changée')) }, 'Mettre en principale'),
+    el('button', { onclick: () => supprimerPhoto(x.id) }, 'Supprimer'))))] : []));
+}
+const supprimerPhoto = (id) => tenter(async () => { if (confirm('Supprimer définitivement cette photo ?')) await agir('DELETE', 'photos/' + id, null, 'Photo supprimée'); })();
+$('#p-supprimer').onclick = () => supprimerPhoto(E.produits.find((x) => x.id === produit).photo_id);
+
+/* Toutes les photos sont mises au même format : 1280 x 720, JPEG lisible par les anciennes télés. */
+async function lireImage(url) {
+  const i = new Image(); i.src = url;
+  try { await i.decode(); } catch (e) { throw new Error('Cette photo n’est pas lisible. Choisissez-en une autre.'); }
+  return i;
+}
+function cadrer() {
+  const c = essai.toile, x = c.getContext('2d'), i = essai.image, k = Math.max(1280 / i.naturalWidth, 720 / i.naturalHeight);
+  const w = i.naturalWidth * k, h = i.naturalHeight * k, d = $('#p-cadre input').value / 100;
+  x.fillStyle = '#0d0a09'; x.fillRect(0, 0, 1280, 720); x.imageSmoothingQuality = 'high'; x.drawImage(i, (1280 - w) * d, (720 - h) * d, w, h);
+}
+function apercevoir(i, origine) {
+  essai = { image: i, origine, toile: el('canvas', { width: 1280, height: 720 }) };
+  essai.toile.style.width = '100%';
+  $('#p-cadre input').value = 50;
+  $('#p-cadre').hidden = Math.abs(i.naturalWidth / i.naturalHeight - 16 / 9) < 0.02;
+  $('#p-refaire').hidden = origine !== 'ia';
+  $('#p-conseil').textContent = origine === 'ia' ? 'Vérifiez que l’image ressemble bien au produit que vous vendez. Rien n’est enregistré avant votre accord.' : 'Rien n’est enregistré avant votre accord.';
+  etape('p-apercu'); const g = $('#p-apercu .grande'); g.className = 'grande pleine'; g.style.backgroundImage = 'none'; g.replaceChildren(essai.toile); cadrer();
+}
+$('#p-cadre input').oninput = cadrer;
+$('#p-fichier').onchange = async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f);
+  try { apercevoir(await lireImage(url), 'import'); } catch (e) { info(e.message); } finally { URL.revokeObjectURL(url); }
+};
+$('#p-generer').onclick = () => { if (!E.ia) return ouvrirIA(); etape('p-reglages'); };
+$('#p-retour').onclick = () => { passage++; etape('p-fiche'); };
+$('#p-refuser').onclick = () => { passage++; essai = null; etape('p-fiche'); };
+
+async function creer(bouton) {
+  const tour = ++passage, texte = bouton.textContent;
+  bouton.disabled = true; bouton.textContent = 'Création en cours, patientez…';
+  try {
+    const d = await api('POST', 'admin/generer', demandeIA);
+    const i = await lireImage(`data:image/${d.image.startsWith('iVBOR') ? 'png' : d.image.startsWith('UklG') ? 'webp' : 'jpeg'};base64,${d.image}`);
+    if (tour === passage && dp.open) apercevoir(i, 'ia');
+  } finally { bouton.textContent = texte; bouton.disabled = false; }
+}
+formulaire($('#p-reglages'), async (v, f) => { demandeIA = { produit_id: produit, precision: v.precision, qualite: v.qualite }; await creer($('.fort', f)); });
+const surApercu = (f) => async (ev) => {
+  const err = $('#p-apercu .erreur'), b = ev.currentTarget, tous = $$('#p-apercu button'); err.textContent = '';
+  tous.forEach((x) => x !== $('#p-refuser') && (x.disabled = true));
+  try { await f(b); } catch (e) { err.textContent = e.message; }
+  tous.forEach((x) => (x.disabled = false));
+};
+$('#p-refaire').onclick = surApercu((b) => creer(b));
+$('#p-accepter').onclick = surApercu(async () => {
+  const blob = await new Promise((ok) => essai.toile.toBlob(ok, 'image/jpeg', 0.86));
+  await agir('POST', `photos?produit=${produit}&origine=${essai.origine}`, blob, 'Photo enregistrée');
+  essai = null; etape('p-fiche');
+});
+
+function ouvrirIA() { const d = ouvrir('#d-ia', E.ia ? 'Générateur connecté' : 'Connecter le générateur'); $('.supprimer', d).hidden = !E.ia; }
+$('#b-ia').onclick = ouvrirIA;
+formulaire($('#d-ia form'), async (v, f) => { await agir('POST', 'ia', v, 'Générateur connecté'); f.reset(); $('#d-ia').close(); });
+$('#d-ia .supprimer').onclick = tenter(async () => { if (confirm('Déconnecter le générateur ? Vos photos restent en place.')) { await agir('DELETE', 'ia', null, 'Générateur déconnecté'); $('#d-ia').close(); } });
+
 /* ---------- Écran TV ---------- */
-formulaire($('#f-reglages'), (v) => agir('POST', 'reglages', v, 'Réglages enregistrés'));
+formulaire($('#f-reglages'), (v, f) => (v.mention = f.mention.checked, agir('POST', 'reglages', v, 'Réglages enregistrés')));
 formulaire($('#f-mdp'), async (v, f) => { await api('POST', 'admin/motdepasse', v); f.reset(); info('Mot de passe changé'); });
 $('#b-actualiser').onclick = tenter(async () => { E = await api('GET', 'admin/etat'); dessiner(); info('Actualisé'); });
 $('#b-sortir').onclick = tenter(async () => { await api('POST', 'deconnexion'); montrer(false); });
@@ -195,9 +300,9 @@ $('#adresse').textContent = location.host + '/tv';
 
 function vue(n) {
   $$('nav button').forEach((b) => (b.dataset.vue === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-  for (const k of ['produits', 'promotions', 'ecran']) $('#v-' + k).hidden = k !== n;
+  for (const k of ['produits', 'photos', 'promotions', 'ecran']) $('#v-' + k).hidden = k !== n;
   $('#apercu').replaceChildren(...(n === 'ecran' ? [el('iframe', { src: '/tv?apercu=1', title: 'Aperçu de la télévision' })] : []));
-  if (n === 'ecran' && E) { const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; }
+  if (n === 'ecran' && E) { const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; f.mention.checked = E.reglages.mention; }
   scrollTo(0, 0);
 }
 $$('nav button').forEach((b) => (b.onclick = () => vue(b.dataset.vue)));

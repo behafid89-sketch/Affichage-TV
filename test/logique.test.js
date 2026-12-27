@@ -15,3 +15,18 @@ t('promotions selon la date', () => {
   const v = vueTele(c, '2026-12-12'); a.equal(v.promos[0].ancien, 2000); a.equal(v.rayons[0].produits[0].prix, 1500);
   p.visible = false; a.equal(vueTele(c, '2026-12-12').promos.length, 0);
 });
+const { chiffrer, dechiffrer } = require('../server.js');
+const { CATALOGUE, consignePhoto, cle } = require('../catalogue.js');
+t('la clé du générateur est chiffrée', () => {
+  const c = chiffrer('cle-secrete'); a.ok(!c.includes('cle')); a.equal(dechiffrer(c), 'cle-secrete');
+  a.throws(() => dechiffrer(c.slice(0, -6) + 'AAAA=='));
+});
+t('catalogue', () => {
+  const n = Object.values(CATALOGUE).flatMap(Object.keys);
+  a.equal(n.length, 37); a.equal(new Set(n.map(cle)).size, 37); a.ok(!n.some((x) => /porc|échine|mignon/i.test(x)));
+  a.match(consignePhoto("Gigot d'agneau", 'Agneau', ''), /leg of lamb/); a.match(consignePhoto('Jarret', 'Bœuf', 'deux'), /"Jarret".*deux/);
+});
+t('un produit sans prix ne va pas sur la télévision', () => {
+  const c = { categories: [{ id: 1, nom: 'B' }], produits: [{ id: 1, nom: 'X', detail: '', categorie_id: 1, prix: null, unite: 'kg', visible: true }], promotions: [], reglages: {} };
+  a.equal(vueTele(c, '2026-12-12').rayons.length, 0);
+});

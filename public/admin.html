@@ -24,7 +24,16 @@
 <main id="app" hidden>
   <section id="v-produits">
     <div class="titre"><h1>Produits</h1><button class="fort" id="b-produit">Ajouter un produit</button></div>
+    <input id="cherche-produit" type="search" placeholder="Rechercher un produit" aria-label="Rechercher un produit">
     <div id="l-produits"></div>
+  </section>
+  <section id="v-photos" hidden>
+    <div class="titre"><h1>Photos</h1><button id="b-ia">Générateur</button></div>
+    <p id="avis-ia" class="avis" hidden>Pour générer des photos, connectez d’abord le générateur (gratuit chaque jour). Vous pouvez déjà importer vos propres photos.</p>
+    <input id="cherche-photo" type="search" placeholder="Rechercher un produit" aria-label="Rechercher une photo par nom de produit">
+    <div class="deux filtres"><select id="filtre-rayon" aria-label="Rayon"></select><select id="filtre-photo" aria-label="Photo"><option value="">Toutes les photos</option><option value="sans">Sans photo</option><option value="avec">Avec photo</option></select></div>
+    <p id="compte-photos" class="note"></p>
+    <div id="galerie"></div>
   </section>
   <section id="v-promotions" hidden>
     <div class="titre"><h1>Promotions</h1><button class="fort" id="b-promo">Ajouter une promo</button></div>
@@ -43,6 +52,7 @@
         <label>Durée d’une page, en secondes <input name="duree_page" type="number" min="5" max="60" required></label>
         <label>Durée d’une promo, en secondes <input name="duree_promo" type="number" min="4" max="60" required></label>
       </div>
+      <label class="case"><input type="checkbox" name="mention"> Écrire « Photos d’illustration » en petit quand une photo vient du générateur (conseillé)</label>
       <p class="erreur" role="alert"></p>
       <button class="fort">Enregistrer les réglages</button>
     </form>
@@ -59,7 +69,7 @@
     <button id="b-sortir">Se déconnecter</button>
   </section>
   <nav>
-    <button data-vue="produits">Produits</button><button data-vue="promotions">Promotions</button><button data-vue="ecran">Écran TV</button>
+    <button data-vue="produits">Produits</button><button data-vue="photos">Photos</button><button data-vue="promotions">Promotions</button><button data-vue="ecran">Écran TV</button>
   </nav>
 </main>
 
@@ -83,7 +93,7 @@
   <label>Nom <input name="nom" maxlength="60" required></label>
   <label>Précision (origine, découpe), facultatif <input name="detail" maxlength="60"></label>
   <label>Rayon <select name="categorie_id"></select></label>
-  <div class="deux"><label>Prix, en euros <input name="prix" inputmode="decimal" autocomplete="off" required></label><label>Vendu à <select name="unite"></select></label></div>
+  <div class="deux"><label>Prix, en euros <input name="prix" inputmode="decimal" autocomplete="off" placeholder="À fixer"></label><label>Vendu à <select name="unite"></select></label></div>
   <label class="case"><input type="checkbox" name="visible"> Afficher sur la télévision</label>
   <p class="erreur" role="alert"></p>
   <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
@@ -103,6 +113,49 @@
   <p class="erreur" role="alert"></p>
   <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
   <button type="button" class="supprimer">Supprimer cette promo</button>
+</form></dialog>
+<dialog id="d-photos">
+  <h2></h2>
+  <div id="p-fiche">
+    <div class="grande"></div>
+    <p class="note" id="p-etat"></p>
+    <div class="pile">
+      <button class="fort" id="p-generer">Générer une photo</button>
+      <label class="bouton">Importer ma photo<input type="file" accept="image/*" id="p-fichier"></label>
+      <button class="supprimer" id="p-supprimer">Supprimer la photo principale</button>
+    </div>
+    <div id="p-autres"></div>
+  </div>
+  <form id="p-reglages" hidden>
+    <label>Précision pour la photo, facultatif <input name="precision" maxlength="200" placeholder="Exemple : avec du persil, deux morceaux"></label>
+    <label>Qualité <select name="qualite"><option value="rapide">Rapide, environ 90 photos par jour</option><option value="superieure">Supérieure, environ 7 photos par jour</option></select></label>
+    <p class="erreur" role="alert"></p>
+    <div class="actions"><button type="button" id="p-retour">Annuler</button><button class="fort">Créer la photo</button></div>
+  </form>
+  <div id="p-apercu" hidden>
+    <div class="grande"></div>
+    <label id="p-cadre">Déplacer le cadrage <input type="range" min="0" max="100" value="50"></label>
+    <p class="note" id="p-conseil"></p>
+    <p class="erreur" role="alert"></p>
+    <div class="pile"><button class="fort" id="p-accepter">Accepter cette photo</button><button id="p-refaire">Régénérer</button><button class="supprimer" id="p-refuser">Refuser</button></div>
+  </div>
+  <button class="fermer large">Fermer</button>
+</dialog>
+
+<dialog id="d-ia"><form>
+  <h2></h2>
+  <p>Les photos sont créées par FLUX, chez Cloudflare. Choisissez l’offre gratuite (« Free »). Elle s’arrête d’elle-même une fois le quota du jour atteint.</p>
+  <ol>
+    <li>Ouvrez <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">dash.cloudflare.com</a> et créez un compte.</li>
+    <li>Dans le menu, ouvrez « AI », puis « Workers AI », puis « Use REST API ».</li>
+    <li>Appuyez sur « Create a Workers AI API Token » et validez.</li>
+    <li>Copiez la clé (« API Token ») et l’identifiant (« Account ID ») dans les cases.</li>
+  </ol>
+  <label>Identifiant de compte (Account ID) <input name="compte" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+  <label>Clé (API Token) <input name="jeton" type="password" autocomplete="off" required></label>
+  <p class="erreur" role="alert"></p>
+  <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Vérifier et connecter</button></div>
+  <button type="button" class="supprimer">Déconnecter le générateur</button>
 </form></dialog>
 <div id="info" role="status"></div>
 <script src="/admin.js"></script>

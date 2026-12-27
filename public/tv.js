@@ -54,23 +54,34 @@
   function texteAncien(c) { return Math.floor(c / 100) + ',' + ('0' + c % 100).slice(-2) + ' €'; }
 
   /* --- Construction de l'écran --- */
-  function colonnes(n) { return n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4; }
-  function fabriquerPage(rayon, liste) {
-    var col = colonnes(liste.length), lig = Math.ceil(liste.length / col), p = el('div', 'page' + (col > 2 ? ' serre' : '')), i;
+  // Choisit la grille qui garde les photos proches du format 16:9.
+  function grille(n) { return n === 1 ? [1, 1] : n <= 3 ? [1, n] : n === 4 ? [2, 2] : n <= 6 ? [3, 2] : [4, 2]; }
+  function fabriquerPage(rayon, liste, promo) {
+    var g = grille(liste.length), col = g[0], lig = g[1], i, ia = false;
+    // Largeur et hauteur d'une case, en rem. Une case très large met la photo à gauche et le texte à droite.
+    var W = (promo ? 12.4 : 18.5) / col, H = (donnees.message ? 8.13 : 8.83) / lig, large = W / H > 1.9;
+    var p = el('div', 'page' + (large ? ' large' : col > 2 ? ' serre' : '') + (large && H > 6 ? ' geant' : ''));
     for (i = 0; i < liste.length; i++) {
       var x = liste[i], b = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), c = el('div', 'carte');
+      if (x.illustration) ia = true;
       b.style.width = 100 / col + '%'; b.style.height = 100 / lig + '%';
       b.style.left = (i % col) * 100 / col + '%'; b.style.top = Math.floor(i / col) * 100 / lig + '%';
-      var f = el('div', 'photo'); mettrePhoto(f, x.photo); c.appendChild(f);
-      var n = el('div', 'nom' + (x.nom.length > (col > 3 ? 17 : 20) ? ' long' : '')); n.appendChild(el('b', '', x.nom));
+      var f = el('div', 'photo'), n = el('div', 'nom' + (x.nom.length > (col > 3 ? 17 : 20) ? ' long' : ''));
+      if (large) {
+        var lp = Math.min((H - .24) * 16 / 9, (W - .3) * .62);
+        f.style.width = lp + 'rem'; f.style.height = lp * 9 / 16 + 'rem'; f.style.top = (H - .24 - lp * 9 / 16) / 2 + 'rem';
+        n.style.left = lp + .4 + 'rem';
+      }
+      mettrePhoto(f, x.photo); c.appendChild(f);
+      n.appendChild(el('b', '', x.nom));
       if (x.detail) n.appendChild(el('i', '', x.detail));
-      c.appendChild(n);
       var t = el('div', 'etiquette');
       if (x.ancien) t.appendChild(el('div', 'ancien', texteAncien(x.ancien)));
       t.appendChild(prix(x.prix)); t.appendChild(el('div', 'unite', texteUnite(x.unite)));
-      c.appendChild(t); b.appendChild(c); p.appendChild(b);
+      if (large) { n.appendChild(t); c.appendChild(n); } else { c.appendChild(n); c.appendChild(t); }
+      b.appendChild(c); p.appendChild(b);
     }
-    return { noeud: p, titre: rayon };
+    return { noeud: p, titre: rayon, ia: ia };
   }
   function dateFr(s) {
     var m = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], a = s.split('-');
@@ -102,7 +113,7 @@
       var l = d.rayons[i].produits, nb = Math.ceil(l.length / max);
       for (j = 0; j < nb; j++) {
         // Répartit également : 7 produits donnent 4 + 3 et non 6 + 1.
-        pages.push(fabriquerPage(d.rayons[i].nom, l.slice(Math.round(j * l.length / nb), Math.round((j + 1) * l.length / nb))));
+        pages.push(fabriquerPage(d.rayons[i].nom, l.slice(Math.round(j * l.length / nb), Math.round((j + 1) * l.length / nb)), promo));
         etal.appendChild(pages[pages.length - 1].noeud);
       }
     }
@@ -116,6 +127,10 @@
     for (i = 0; i < pages.length; i++) if (pages[i].titre === titre) { nPage = i - 1; break; }
     pageSuivante(); promoSuivante();
   }
+  function mention() {
+    var a = pages[nPage] && pages[nPage].ia, b = donnees.promos[nPromo] && donnees.promos[nPromo].illustration;
+    $('mention').style.display = a || b ? 'block' : 'none';
+  }
   function pageSuivante() {
     if (!pages.length) { vider($('rayon')); return; }
     var avant = pages[nPage];
@@ -123,6 +138,7 @@
     if (avant && avant !== pages[nPage]) classe(avant.noeud, 'vue', false);
     classe(pages[nPage].noeud, 'vue', true);
     vider($('rayon')); $('rayon').appendChild(document.createTextNode(pages[nPage].titre));
+    mention();
     minuteriePage = setTimeout(pageSuivante, donnees.duree_page * 1000);
   }
   function promoSuivante() {
@@ -140,6 +156,7 @@
       if (!avant) { x.offsetHeight; x.style.webkitTransition = x.style.transition = ''; }
       if (avant) { classe(avant, 'vue', false); classe(avant, 'sortie', true); }
     }
+    mention();
     minuteriePromo = setTimeout(promoSuivante, donnees.duree_promo * 1000);
   }
 
