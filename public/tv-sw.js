@@ -1,0 +1,42 @@
+/* Permet à /tv de se rouvrir même sans Internet, avec les derniers prix et photos. ES5 volontairement. */
+var CACHE = 'tv-1';
+var BASE = ['/tv', '/tv.css', '/tv.js', '/logo.png', '/h.png', '/marcellus.ttf', '/hanken.ttf', '/icon.png'];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (l) {
+    return Promise.all(l.map(function (k) { return k === CACHE ? null : caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+function reseau(req, cle) {
+  return fetch(req).then(function (r) {
+    // X-Affichage distingue notre page de l'écran d'attente de l'hébergeur.
+    if (r.ok && r.headers.get('X-Affichage')) {
+      var copie = r.clone();
+      caches.open(CACHE).then(function (c) {
+        c.put(cle, copie).then(function () { return c.keys(); }).then(function (l) {
+          var p = l.filter(function (k) { return k.url.indexOf('/photo/') > 0; });
+          for (var i = 0; i < p.length - 150; i++) c['delete'](p[i]);
+        })['catch'](function () {});
+      });
+      return r;
+    }
+    throw new Error('indisponible');
+  });
+}
+self.addEventListener('fetch', function (e) {
+  var u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
+  var photo = u.pathname.indexOf('/photo/') === 0;
+  if (!photo && BASE.indexOf(u.pathname) < 0) return;
+  var cle = u.pathname;
+  e.respondWith(caches.match(cle).then(function (garde) {
+    if (photo && garde) return garde;
+    if (!garde) return reseau(e.request, cle)['catch'](function () { return fetch(e.request); });
+    return new Promise(function (ok) {
+      var t = setTimeout(function () { ok(garde); }, 5000);
+      reseau(e.request, cle).then(function (r) { clearTimeout(t); ok(r); }, function () { clearTimeout(t); ok(garde); });
+    });
+  }));
+});

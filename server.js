@@ -1,0 +1,377 @@
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { promisify } = require('util');
+const { Pool } = require('pg');
+const scrypt = promisify(crypto.scrypt);
+
+const PORT = process.env.PORT || 3000;
+const PUB = path.join(__dirname, 'public');
+const S = 'affichage_tv'; // schéma séparé : invisible depuis l'API publique de Supabase
+const SESSION_JOURS = 30;
+const CATEGORIES = ['Bœuf', 'Agneau', 'Veau', 'Volaille', 'Abats', 'Canard', 'Rôtis', 'Charcuterie', 'Boisson', 'Grillades'];
+const UNITES = ['kg', 'pièce', 'lot', 'barquette', '100 g'];
+const REGLAGES = { message: '', duree_page: 12, duree_promo: 8 };
+
+class Erreur extends Error { constructor(code, msg) { super(msg); this.code_http = code; } }
+
+/* ---------- Base de données ---------- */
+// Accepte un mot de passe contenant des caractères spéciaux ou laissé entre [crochets].
+function lireAdresse(url) {
+  const m = /^postgres(?:ql)?:\/\/([^:/]+):(.*)@([^@/:]+)(?::(\d+))?\/([^?]+)/.exec(String(url || '').trim());
+  if (!m) throw new Error("DATABASE_URL absente ou mal copiée (elle doit commencer par postgresql://)");
+  let mdp = m[2].replace(/^\[(.*)\]$/, '$1');
+  try { mdp = decodeURIComponent(mdp); } catch (e) { /* mot de passe brut */ }
+  const local = /^(localhost|127\.0\.0\.1)$/.test(m[3]);
+  const ca = process.env.DB_CA;
+  return {
+    user: decodeURIComponent(m[1]), password: mdp, host: m[3], port: +(m[4] || 5432), database: m[5],
+    ssl: local ? false : ca ? { ca } : { rejectUnauthorized: false },
+    max: 4, connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000
+  };
+}
+
+let pool = null;
+let pret = false;
+let panne = 'Démarrage en cours';
+let secret = null;
+let cache = null;
+const tele = { vue: 0, ua: '', plein: false };
+const q = (sql, p) => pool.query(sql, p);
+
+const SCHEMA = `
+create schema if not exists ${S};
+create table if not exists ${S}.photos (
+  id text primary key, donnees bytea not null, cree timestamptz not null default now());
+create table if not exists ${S}.categories (
+  id serial primary key, nom text not null, position int not null default 0);
+create table if not exists ${S}.produits (
+  id serial primary key, nom text not null, detail text not null default '',
+  categorie_id int not null references ${S}.categories(id) on delete restrict,
+  prix int not null check (prix >= 0), unite text not null default 'kg',
+  photo_id text references ${S}.photos(id) on delete set null,
+  visible boolean not null default true, position int not null default 0);
+create table if not exists ${S}.promotions (
+  id serial primary key, produit_id int references ${S}.produits(id) on delete cascade,
+  titre text not null default '', detail text not null default '',
+  prix int not null check (prix >= 0), ancien_prix int, unite text not null default 'kg',
+  photo_id text references ${S}.photos(id) on delete set null,
+  debut date, fin date, active boolean not null default true, position int not null default 0);
+create table if not exists ${S}.reglages (cle text primary key, valeur jsonb not null);
+alter table ${S}.photos enable row level security;
+alter table ${S}.categories enable row level security;
+alter table ${S}.produits enable row level security;
+alter table ${S}.promotions enable row level security;
+alter table ${S}.reglages enable row level security;`;
+
+async function lire(cle) { const r = await q(`select valeur from ${S}.reglages where cle=$1`, [cle]); return r.rows[0] && r.rows[0].valeur; }
+async function ecrire(cle, v) { await q(`insert into ${S}.reglages values($1,$2) on conflict (cle) do update set valeur=excluded.valeur`, [cle, JSON.stringify(v)]); }
+
+async function hacher(mdp) {
+  const sel = crypto.randomBytes(16);
+  return sel.toString('hex') + ':' + (await scrypt(mdp, sel, 64)).toString('hex');
+}
+async function verifier(mdp, h) {
+  if (!h) return false;
+  const [sel, attendu] = h.split(':');
+  const r = await scrypt(mdp, Buffer.from(sel, 'hex'), 64);
+  return crypto.timingSafeEqual(r, Buffer.from(attendu, 'hex'));
+}
+
+async function preparer() {
+  const env = process.env.ADMIN_PASSWORD || '';
+  if (env.length < 10) throw new Error('ADMIN_PASSWORD absent ou trop court (10 caractères minimum)');
+  const cfg = lireAdresse(process.env.DATABASE_URL);
+  if (!pool) { pool = new Pool(cfg); pool.on('error', (e) => console.error('Base :', e.message)); }
+  await q(SCHEMA);
+  if (!(await lire('categories_creees'))) {
+    for (let i = 0; i < CATEGORIES.length; i++) await q(`insert into ${S}.categories(nom,position) values($1,$2)`, [CATEGORIES[i], i]);
+    await ecrire('categories_creees', true);
+  }
+  // Mot de passe oublié : changer ADMIN_PASSWORD chez l'hébergeur le réinitialise.
+  if (!(await verifier(env, await lire('mdp_hebergeur')))) {
+    const h = await hacher(env);
+    await ecrire('mdp_hebergeur', h);
+    await ecrire('mdp_admin', h);
+    await ecrire('secret', crypto.randomBytes(32).toString('hex'));
+  }
+  secret = await lire('secret');
+  await charger();
+  await nettoyerPhotos();
+  pret = true; panne = '';
+}
+
+async function charger() {
+  const [c, p, o, r] = await Promise.all([
+    q(`select id,nom,position from ${S}.categories order by position,id`),
+    q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
+    q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
+    lire('ecran')
+  ]);
+  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r) };
+}
+
+// Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
+const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - interval '1 day'
+  and not exists (select 1 from ${S}.produits where photo_id=f.id)
+  and not exists (select 1 from ${S}.promotions where photo_id=f.id)`);
+
+/* ---------- Données envoyées à la télévision ---------- */
+const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const enCours = (o, j) => o.active && (!o.debut || o.debut <= j) && (!o.fin || o.fin >= j);
+
+function vueTele(c, jour) {
+  const actives = c.promotions.filter((o) => enCours(o, jour));
+  const parProduit = new Map(c.produits.map((p) => [p.id, p]));
+  const promoDe = new Map();
+  const promos = [];
+  for (const o of actives) {
+    const p = o.produit_id && parProduit.get(o.produit_id);
+    if (p && !p.visible) continue;
+    if (p && !promoDe.has(p.id)) promoDe.set(p.id, o);
+    promos.push({
+      titre: o.titre || (p ? p.nom : ''), detail: o.detail || (p ? p.detail : ''), prix: o.prix,
+      ancien: p ? (o.unite === p.unite && p.prix > o.prix ? p.prix : null) : o.ancien_prix,
+      unite: o.unite, photo: o.photo_id || (p && p.photo_id) || null, fin: o.fin
+    });
+  }
+  const rayons = c.categories.map((k) => ({
+    nom: k.nom,
+    produits: c.produits.filter((p) => p.visible && p.categorie_id === k.id).map((p) => {
+      const o = promoDe.get(p.id);
+      const ok = o && o.unite === p.unite && o.prix < p.prix;
+      return { nom: p.nom, detail: p.detail, prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id };
+    })
+  })).filter((k) => k.produits.length);
+  return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo };
+}
+const empreinte = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
+
+/* ---------- Validation ---------- */
+const texte = (v, max, nom) => {
+  const t = String(v == null ? '' : v).trim();
+  if (nom && !t) throw new Erreur(400, `Remplissez le champ « ${nom} ».`);
+  if (t.length > max) throw new Erreur(400, `Texte trop long (${max} caractères maximum).`);
+  return t;
+};
+function centimes(v, nom) {
+  const t = String(v == null ? '' : v).replace(/[\s€]/g, '').replace(',', '.');
+  if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) throw new Erreur(400, `${nom} : écrivez un prix comme 14,90.`);
+  const c = Math.round(parseFloat(t) * 100);
+  if (c <= 0) throw new Erreur(400, `${nom} : le prix doit être supérieur à zéro.`);
+  return c;
+}
+const entier = (v) => { const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > 2147483647) throw new Erreur(400, 'Identifiant invalide.'); return n; };
+const unite = (v) => { if (!UNITES.includes(v)) throw new Erreur(400, 'Unité inconnue.'); return v; };
+const photo = (v) => { if (!v) return null; if (!/^[a-f0-9]{32}$/.test(v)) throw new Erreur(400, 'Photo invalide.'); return v; };
+const jour = (v) => {
+  if (!v) return null;
+  if (!/^\d{4}-\d\d-\d\d$/.test(v) || isNaN(Date.parse(v)) || new Date(v).toISOString().slice(0, 10) !== v) throw new Erreur(400, 'Date invalide.');
+  return v;
+};
+const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n <= b)) throw new Erreur(400, `La durée doit être entre ${a} et ${b} secondes.`); return n; };
+
+/* ---------- HTTP ---------- */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const fichiers = new Map();
+for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
+const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css'].map((f) => fichiers.get(f).corps)));
+const PAGES = { '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
+
+const SECU = {
+  'X-Affichage': '1', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'SAMEORIGIN', 'Strict-Transport-Security': 'max-age=31536000',
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"
+};
+function envoyer(res, code, corps, type, plus) {
+  res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SECU, plus));
+  res.end(typeof corps === 'string' || Buffer.isBuffer(corps) ? corps : JSON.stringify(corps));
+}
+function recevoir(req, max) {
+  return new Promise((ok, ko) => {
+    const m = []; let n = 0;
+    req.on('data', (d) => { n += d.length; if (n > max) { ko(new Erreur(413, 'Fichier trop lourd.')); req.destroy(); } else m.push(d); });
+    req.on('end', () => ok(Buffer.concat(m)));
+    req.on('error', ko);
+  });
+}
+async function json(req) {
+  try { const v = JSON.parse((await recevoir(req, 20000)).toString('utf8')); if (v && typeof v === 'object') return v; } catch (e) { if (e.code_http) throw e; }
+  throw new Erreur(400, 'Demande illisible.');
+}
+
+/* ---------- Connexion ---------- */
+const signer = (t) => crypto.createHmac('sha256', secret).update(t).digest('hex');
+function connecte(req) {
+  const m = /(?:^|;\s*)session=(\d+)\.([a-f0-9]{64})/.exec(req.headers.cookie || '');
+  if (!m || +m[1] < Date.now()) return false;
+  return crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(signer(m[1])));
+}
+function cookie(req, vide) {
+  const fin = String(Date.now() + SESSION_JOURS * 864e5);
+  const sur = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+  return { 'Set-Cookie': `session=${vide ? '' : fin + '.' + signer(fin)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${vide ? 0 : SESSION_JOURS * 86400}${sur}` };
+}
+const echecs = new Map();
+const QUART = 15 * 60e3;
+function essais(cle) {
+  const e = echecs.get(cle);
+  if (!e || Date.now() - e.t > QUART) { echecs.set(cle, { n: 0, t: Date.now() }); return echecs.get(cle); }
+  return e;
+}
+setInterval(() => { for (const [k, e] of echecs) if (Date.now() - e.t > QUART) echecs.delete(k); }, QUART).unref();
+
+/* ---------- API administrateur ---------- */
+const TABLES = { produits: 'produits', promotions: 'promotions', categories: 'categories' };
+const etat = () => Object.assign({}, cache, { aujourdhui: jourParis(), tele: { depuis: tele.vue ? Math.round((Date.now() - tele.vue) / 1000) : null, ua: tele.ua, plein: tele.plein } });
+
+async function admin(req, res, chemin) {
+  const M = req.method;
+  if (M === 'GET' && chemin === 'etat') return envoyer(res, 200, etat());
+  if (M === 'POST' && chemin === 'photos') {
+    const b = await recevoir(req, 3e6);
+    if (!(b.length > 100 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff)) throw new Erreur(400, "Cette image n'est pas lisible. Choisissez une autre photo.");
+    const id = crypto.randomBytes(16).toString('hex');
+    await q(`insert into ${S}.photos(id,donnees) values($1,$2)`, [id, b]);
+    return envoyer(res, 200, { id });
+  }
+  if (M === 'POST' && chemin === 'reglages') {
+    const d = await json(req);
+    await ecrire('ecran', { message: texte(d.message, 140), duree_page: borne(d.duree_page, 5, 60), duree_promo: borne(d.duree_promo, 4, 60) });
+    await charger(); return envoyer(res, 200, etat());
+  }
+  if (M === 'POST' && chemin === 'motdepasse') {
+    const d = await json(req);
+    const e = essais('mdp');
+    if (e.n >= 10) throw new Erreur(429, 'Trop d’essais. Réessayez dans 15 minutes.');
+    if (!(await verifier(String(d.ancien || ''), await lire('mdp_admin')))) { e.n++; throw new Erreur(400, 'Le mot de passe actuel est incorrect.'); }
+    if (String(d.nouveau || '').length < 10) throw new Erreur(400, 'Le nouveau mot de passe doit avoir au moins 10 caractères.');
+    await ecrire('mdp_admin', await hacher(String(d.nouveau).slice(0, 200)));
+    secret = crypto.randomBytes(32).toString('hex'); await ecrire('secret', secret); // déconnecte les autres appareils
+    return envoyer(res, 200, { ok: true }, null, cookie(req));
+  }
+  const m = /^(produits|promotions|categories)(?:\/(\d+)(?:\/(deplacer|prix|visible))?)?$/.exec(chemin);
+  if (!m) throw new Erreur(404, 'Adresse inconnue.');
+  const table = `${S}.${TABLES[m[1]]}`;
+  const id = m[2] ? entier(m[2]) : null;
+
+  if (M === 'DELETE' && id && !m[3]) {
+    try { await q(`delete from ${table} where id=$1`, [id]); }
+    catch (e) { if (e.code === '23503' || e.code === '23001') throw new Erreur(409, 'Ce rayon contient encore des produits. Déplacez-les ou supprimez-les d’abord.'); throw e; }
+  } else if (M === 'POST') {
+    const d = await json(req);
+    let r = null;
+    if (m[3] === 'deplacer') await deplacer(m[1], table, id, d.sens === 'haut' ? -1 : 1);
+    else if (m[3] === 'prix' && m[1] === 'produits') r = await q(`update ${table} set prix=$1 where id=$2`, [centimes(d.prix, 'Prix'), id]);
+    else if (m[3] === 'visible' && m[1] !== 'categories') r = await q(`update ${table} set ${m[1] === 'produits' ? 'visible' : 'active'}=$1 where id=$2`, [!!d.visible, id]);
+    else if (m[3]) throw new Erreur(404, 'Adresse inconnue.');
+    else {
+      let v;
+      if (m[1] === 'categories') v = { nom: texte(d.nom, 30, 'Nom du rayon') };
+      else if (m[1] === 'produits') v = {
+        nom: texte(d.nom, 60, 'Nom'), detail: texte(d.detail, 60), categorie_id: entier(d.categorie_id),
+        prix: centimes(d.prix, 'Prix'), unite: unite(d.unite), photo_id: photo(d.photo_id), visible: d.visible !== false
+      };
+      else {
+        const pid = d.produit_id ? entier(d.produit_id) : null;
+        v = {
+          produit_id: pid, titre: texte(d.titre, 60, pid ? null : 'Titre'), detail: texte(d.detail, 80),
+          prix: centimes(d.prix, 'Prix promo'), ancien_prix: pid || !d.ancien_prix ? null : centimes(d.ancien_prix, 'Ancien prix'),
+          unite: unite(d.unite), photo_id: photo(d.photo_id), debut: jour(d.debut), fin: jour(d.fin), active: d.active !== false
+        };
+        if (v.debut && v.fin && v.fin < v.debut) throw new Erreur(400, 'La date de fin est avant la date de début.');
+        const p = pid && cache.produits.find((x) => x.id === pid);
+        const ref = p ? (p.unite === v.unite ? p.prix : null) : v.ancien_prix;
+        if (ref && v.prix >= ref) throw new Erreur(400, 'Le prix promo doit être plus bas que le prix normal.');
+      }
+      const k = Object.keys(v), vals = Object.values(v);
+      if (id) r = await q(`update ${table} set ${k.map((c, i) => `${c}=$${i + 1}`).join(',')} where id=$${k.length + 1}`, [...vals, id]);
+      else await q(`insert into ${table}(${k.join(',')},position) values(${k.map((_, i) => '$' + (i + 1)).join(',')},(select coalesce(max(position),0)+1 from ${table}))`, vals);
+    }
+    if (r && !r.rowCount) { await charger(); throw new Erreur(404, 'Cet élément a été supprimé entre-temps.'); }
+  } else throw new Erreur(405, 'Action non permise.');
+  await charger();
+  envoyer(res, 200, etat());
+}
+
+async function deplacer(nom, table, id, sens) {
+  let l = cache[nom];
+  const x = l.find((e) => e.id === id);
+  if (!x) return;
+  if (nom === 'produits') l = l.filter((e) => e.categorie_id === x.categorie_id);
+  l = l.slice();
+  const i = l.indexOf(x), j = i + sens;
+  if (j < 0 || j >= l.length) return;
+  l[i] = l[j]; l[j] = x;
+  await q(`update ${table} t set position=v.p from unnest($1::int[],$2::int[]) v(i,p) where t.id=v.i`, [l.map((e) => e.id), l.map((_, n) => n + 1)]);
+}
+
+/* ---------- Routage ---------- */
+async function traiter(req, res) {
+  const u = new URL(req.url, 'http://x');
+  const p = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : u.pathname;
+  const lecture = req.method === 'GET' || req.method === 'HEAD';
+
+  if (p === '/healthz') return envoyer(res, 200, { ok: true, base: pret });
+  if (p === '/' && lecture) { res.writeHead(302, { Location: '/tv' }); return res.end(); }
+  if (lecture && PAGES[p]) return envoyer(res, 200, fichiers.get(PAGES[p]).corps, TYPES['.html'], { 'Cache-Control': 'no-cache' });
+  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
+
+  if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
+
+  if (p === '/api/tv' && lecture) {
+    if (!u.searchParams.has('apercu')) { tele.vue = Date.now(); tele.ua = String(req.headers['user-agent'] || '').slice(0, 300); tele.plein = u.searchParams.get('plein') === '1'; }
+    const d = vueTele(cache, jourParis());
+    const v = empreinte(JSON.stringify(d));
+    if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD });
+    return envoyer(res, 200, Object.assign({ v, build: BUILD }, d));
+  }
+  const ph = /^\/photo\/([a-f0-9]{32})\.jpg$/.exec(p);
+  if (ph && lecture) {
+    const r = await q(`select donnees from ${S}.photos where id=$1`, [ph[1]]);
+    if (!r.rows[0]) throw new Erreur(404, 'Photo introuvable.');
+    return envoyer(res, 200, r.rows[0].donnees, 'image/jpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
+  }
+  if (p.startsWith('/api/')) {
+    if (!lecture && req.headers['x-admin'] !== '1') throw new Erreur(403, 'Demande refusée.');
+    if (p === '/api/connexion' && req.method === 'POST') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+      const a = essais('ip:' + ip), g = essais('tous');
+      if (a.n >= 8 || g.n >= 100) throw new Erreur(429, 'Trop d’essais. Réessayez dans 15 minutes.');
+      a.n++; g.n++; // compté avant la vérification : des essais simultanés ne passent pas
+      const d = await json(req);
+      if (!(await verifier(String(d.motdepasse || '').slice(0, 200), await lire('mdp_admin')))) throw new Erreur(401, 'Mot de passe incorrect.');
+      a.n = 0; g.n--;
+      return envoyer(res, 200, { ok: true }, null, cookie(req));
+    }
+    if (p === '/api/deconnexion' && req.method === 'POST') return envoyer(res, 200, { ok: true }, null, cookie(req, true));
+    if (p.startsWith('/api/admin/')) {
+      if (!connecte(req)) throw new Erreur(401, 'Connectez-vous pour continuer.');
+      return admin(req, res, p.slice(11));
+    }
+  }
+  throw new Erreur(404, 'Page introuvable.');
+}
+
+const serveur = http.createServer((req, res) => {
+  traiter(req, res).catch((e) => {
+    if (!e.code_http) console.error(e);
+    if (res.headersSent) return res.end();
+    envoyer(res, e.code_http || 500, { erreur: e.code_http ? e.message : 'La base de données ne répond pas. Réessayez dans un instant.' });
+  });
+});
+
+async function lancer() {
+  try { await preparer(); console.log('Base de données reliée.'); }
+  catch (e) { panne = /DATABASE_URL|ADMIN_PASSWORD/.test(e.message) ? e.message : 'Connexion refusée : vérifiez DATABASE_URL (' + (e.code || e.message) + ').'; console.error(panne); setTimeout(lancer, 10000).unref(); }
+}
+if (require.main === module) {
+  serveur.listen(PORT, () => console.log('Affichage prêt sur le port ' + PORT));
+  lancer();
+  setInterval(() => { if (pret) charger().catch((e) => console.error('Relecture :', e.message)); }, 60e3);
+  setInterval(() => { if (pret) nettoyerPhotos().catch(() => {}); }, 6 * 3600e3);
+  process.on('SIGTERM', () => { serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
+}
+module.exports = { lireAdresse, vueTele, centimes };

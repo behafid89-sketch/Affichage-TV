@@ -1,0 +1,207 @@
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const UNITES = { kg: 'Le kg', 'pièce': 'La pièce', lot: 'Le lot', barquette: 'La barquette', '100 g': 'Les 100 g' };
+let E = null;
+
+function el(b, props = {}, ...enfants) {
+  const e = document.createElement(b);
+  for (const [k, v] of Object.entries(props)) k in e ? (e[k] = v) : e.setAttribute(k, v);
+  e.append(...enfants.filter((x) => x != null));
+  return e;
+}
+const euros = (c) => (c / 100).toFixed(2).replace('.', ',');
+let minuterie;
+function info(t) { const i = $('#info'); i.textContent = t; i.className = 'vue'; clearTimeout(minuterie); minuterie = setTimeout(() => (i.className = ''), 2600); }
+
+async function api(methode, chemin, corps) {
+  let r;
+  const image = corps instanceof Blob;
+  try {
+    r = await fetch('/api/' + chemin, {
+      method: methode, headers: { 'X-Admin': '1', 'Content-Type': image ? 'image/jpeg' : 'application/json' },
+      body: corps == null ? undefined : image ? corps : JSON.stringify(corps)
+    });
+  } catch (e) { throw new Error('Pas de connexion Internet. Rien n’a été enregistré.'); }
+  const d = await r.json().catch(() => ({ erreur: 'Le serveur se réveille. Réessayez dans une minute.' }));
+  if (r.status === 401 && chemin !== 'connexion') { fermerTout(); montrer(false); }
+  if (!r.ok || d.erreur) throw new Error(d.erreur || 'Erreur inconnue.');
+  return d;
+}
+async function agir(methode, chemin, corps, message) {
+  const d = await api(methode, 'admin/' + chemin, corps);
+  E = d; dessiner();
+  if (message) info(message);
+}
+const tenter = (f) => async () => { try { await f(); } catch (e) { info(e.message); } };
+
+/* Un formulaire : bloque le double envoi et affiche l'erreur à côté du bouton. */
+function formulaire(f, action) {
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const b = $('button.fort, button:not([type=button])', f), err = $('.erreur', f);
+    err.textContent = ''; b.disabled = true;
+    try { await action(Object.fromEntries(new FormData(f)), f); } catch (e) { err.textContent = e.message; }
+    b.disabled = false;
+  });
+}
+const fermerTout = () => $$('dialog[open]').forEach((d) => d.close());
+$$('dialog .fermer').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+function ouvrir(id, titre) {
+  const d = $(id); $('h2', d).textContent = titre; $('.erreur', d).textContent = ''; $('form', d).reset(); d.showModal(); return d;
+}
+
+/* ---------- Photos : réduites sur le téléphone avant l'envoi ---------- */
+async function reduire(fichier) {
+  const img = new Image(), url = URL.createObjectURL(fichier);
+  try {
+    img.src = url;
+    try { await img.decode(); } catch (e) { throw new Error('Cette photo n’est pas lisible. Choisissez-en une autre.'); }
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = el('canvas', { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+  } finally { URL.revokeObjectURL(url); }
+}
+function poserPhoto(v, id) { v.className = 'vignette' + (id ? ' pleine' : ''); v.style.backgroundImage = id ? `url(/photo/${id}.jpg)` : ''; return v; }
+function gererPhoto(d) {
+  const f = $('form', d), v = $('.vignette', d), i = $('input[type=file]', d), b = $('.fort', d), r = $('.sans-photo', d);
+  d.photo = (id) => { d.photoId = id || null; poserPhoto(v, d.photoId); r.hidden = !d.photoId; };
+  r.onclick = () => d.photo(null);
+  i.onchange = async () => {
+    if (!i.files[0]) return;
+    b.disabled = true; $('.erreur', f).textContent = '';
+    const texte = b.textContent; b.textContent = 'Envoi de la photo…';
+    try { d.photo((await api('POST', 'admin/photos', await reduire(i.files[0]))).id); }
+    catch (e) { $('.erreur', f).textContent = e.message; }
+    b.textContent = texte; b.disabled = false; i.value = '';
+  };
+}
+gererPhoto($('#d-produit')); gererPhoto($('#d-promo'));
+$$('select[name=unite]').forEach((s) => s.append(...Object.entries(UNITES).map(([v, t]) => new Option(t, v))));
+
+/* ---------- Listes ---------- */
+const enPromo = (p) => E.promotions.some((o) => o.produit_id === p.id && statut(o) === 'En cours');
+function statut(o) {
+  if (!o.active) return 'En pause';
+  if (o.debut && o.debut > E.aujourdhui) return 'Commence le ' + date(o.debut);
+  if (o.fin && o.fin < E.aujourdhui) return 'Terminée le ' + date(o.fin);
+  return 'En cours';
+}
+const date = (s) => s.split('-').reverse().join('/');
+
+function dessiner() {
+  const lp = $('#l-produits'); lp.replaceChildren();
+  for (const k of E.categories) {
+    const l = E.produits.filter((p) => p.categorie_id === k.id);
+    if (!l.length) continue;
+    lp.append(el('h2', { className: 'rayon' }, k.nom));
+    l.forEach((p, i) => lp.append(el('div', { className: 'ligne' + (p.visible ? '' : ' masque') },
+      poserPhoto(el('div'), p.photo_id),
+      el('button', { className: 'quoi', onclick: () => editerProduit(p) }, el('b', {}, p.nom),
+        el('span', {}, [p.detail, p.visible ? '' : 'Masqué sur la TV', enPromo(p) ? 'En promo' : ''].filter(Boolean).join(', '))),
+      el('button', { className: 'prix', ariaLabel: `Changer le prix de ${p.nom}, ${euros(p.prix)} euros`, onclick: () => editerPrix(p) }, euros(p.prix) + ' €'),
+      el('div', { className: 'outils' },
+        el('button', { onclick: tenter(() => agir('POST', `produits/${p.id}/visible`, { visible: !p.visible }, p.visible ? 'Produit masqué' : 'Produit affiché')) }, p.visible ? 'Masquer' : 'Afficher'),
+        el('button', { disabled: i === 0, onclick: tenter(() => agir('POST', `produits/${p.id}/deplacer`, { sens: 'haut' })) }, 'Monter'),
+        el('button', { disabled: i === l.length - 1, onclick: tenter(() => agir('POST', `produits/${p.id}/deplacer`, { sens: 'bas' })) }, 'Descendre')))));
+  }
+  if (!E.produits.length) lp.append(el('p', { className: 'vide' }, 'Aucun produit pour le moment. Ajoutez le premier : il apparaîtra sur la télévision en quelques secondes.'));
+
+  const lo = $('#l-promos'); lo.replaceChildren();
+  E.promotions.forEach((o, i) => {
+    const p = E.produits.find((x) => x.id === o.produit_id);
+    const cache = p && !p.visible ? ', produit masqué' : '';
+    lo.append(el('div', { className: 'ligne' + (statut(o) === 'En cours' && !cache ? '' : ' masque') },
+      poserPhoto(el('div'), o.photo_id || (p && p.photo_id)),
+      el('button', { className: 'quoi', onclick: () => editerPromo(o) }, el('b', {}, o.titre || (p ? p.nom : '')), el('span', {}, statut(o) + cache + (o.fin && statut(o) === 'En cours' ? ', jusqu’au ' + date(o.fin) : ''))),
+      el('button', { className: 'prix', onclick: () => editerPromo(o) }, euros(o.prix) + ' €'),
+      el('div', { className: 'outils' },
+        el('button', { onclick: tenter(() => agir('POST', `promotions/${o.id}/visible`, { visible: !o.active }, o.active ? 'Promo en pause' : 'Promo activée')) }, o.active ? 'Mettre en pause' : 'Activer'),
+        el('button', { disabled: i === 0, onclick: tenter(() => agir('POST', `promotions/${o.id}/deplacer`, { sens: 'haut' })) }, 'Monter'),
+        el('button', { disabled: i === E.promotions.length - 1, onclick: tenter(() => agir('POST', `promotions/${o.id}/deplacer`, { sens: 'bas' })) }, 'Descendre'))));
+  });
+  if (!E.promotions.length) lo.append(el('p', { className: 'vide' }, 'Aucune promotion. Sans promo, les produits occupent tout l’écran.'));
+
+  const lr = $('#l-rayons'); lr.replaceChildren();
+  E.categories.forEach((k, i) => lr.append(el('div', { className: 'rayon-ligne' }, el('span', {}, k.nom),
+    el('button', { ariaLabel: 'Monter ' + k.nom, disabled: i === 0, onclick: tenter(() => agir('POST', `categories/${k.id}/deplacer`, { sens: 'haut' })) }, 'Monter'),
+    el('button', { ariaLabel: 'Renommer ' + k.nom, onclick: () => editerRayon(k) }, 'Renommer'),
+    el('button', { ariaLabel: 'Supprimer ' + k.nom, onclick: tenter(async () => { if (confirm(`Supprimer le rayon ${k.nom} ?`)) await agir('DELETE', 'categories/' + k.id, null, 'Rayon supprimé'); }) }, 'Supprimer'))));
+  dessinerTele();
+}
+function moteur(ua) {
+  const t = /Tizen ([\d.]+)/.exec(ua), w = /Web0S|webOS/i.test(ua), c = /Chrome\/(\d+)/.exec(ua);
+  return (t ? 'Samsung Tizen ' + t[1] : w ? 'LG webOS' : 'Navigateur') + (c ? ', moteur Chrome ' + c[1] : '');
+}
+function dessinerTele() {
+  const t = E.tele, a = t.depuis != null && t.depuis < 60;
+  $('#tele').textContent = a ? `La télévision est connectée (${moteur(t.ua)})${t.plein ? ', en plein écran.' : ', sans plein écran : appuyez sur OK de la télécommande.'}`
+    : t.depuis != null ? `La télévision ne répond plus depuis ${Math.round(t.depuis / 60)} min. Vérifiez qu’elle est allumée et reliée au Wi-Fi.`
+      : 'Aucune télévision ne s’est encore connectée depuis le démarrage du serveur.';
+}
+
+/* ---------- Édition ---------- */
+let cible = null;
+function editerPrix(p) { cible = p; const d = ouvrir('#d-prix', p.nom); const i = $('input', d); i.value = euros(p.prix); i.select(); }
+formulaire($('#d-prix form'), async (v) => { await agir('POST', `produits/${cible.id}/prix`, v, 'Prix enregistré'); fermerTout(); });
+
+function editerRayon(k) { cible = k; const d = ouvrir('#d-rayon', k ? 'Renommer le rayon' : 'Ajouter un rayon'); if (k) $('input', d).value = k.nom; }
+$('#b-rayon').onclick = () => editerRayon(null);
+formulaire($('#d-rayon form'), async (v) => { await agir('POST', 'categories' + (cible ? '/' + cible.id : ''), v, 'Rayon enregistré'); fermerTout(); });
+
+function editerProduit(p) {
+  if (!E.categories.length) return info('Ajoutez d’abord un rayon dans Écran TV.');
+  cible = p; const d = ouvrir('#d-produit', p ? 'Modifier le produit' : 'Ajouter un produit'), f = $('form', d);
+  f.categorie_id.replaceChildren(...E.categories.map((k) => new Option(k.nom, k.id)));
+  if (p) { f.nom.value = p.nom; f.detail.value = p.detail; f.categorie_id.value = p.categorie_id; f.prix.value = euros(p.prix); f.unite.value = p.unite; }
+  f.visible.checked = !p || p.visible; d.photo(p && p.photo_id); $('.supprimer', d).hidden = !p; d.scrollTop = 0;
+}
+$('#b-produit').onclick = () => editerProduit(null);
+formulaire($('#d-produit form'), async (v, f) => {
+  v.visible = f.visible.checked; v.photo_id = $('#d-produit').photoId;
+  await agir('POST', 'produits' + (cible ? '/' + cible.id : ''), v, 'Produit enregistré'); fermerTout();
+});
+$('#d-produit .supprimer').onclick = tenter(async () => {
+  if (!confirm(`Supprimer ${cible.nom} et ses promotions ?`)) return;
+  await agir('DELETE', 'produits/' + cible.id, null, 'Produit supprimé'); fermerTout();
+});
+
+const fp = $('#d-promo form');
+function promoLiee() { const lie = !!fp.produit_id.value; $('.libre', fp).hidden = lie; fp.titre.required = !lie; fp.titre.placeholder = lie ? 'Le nom du produit par défaut' : ''; }
+fp.produit_id.onchange = () => { promoLiee(); const p = E.produits.find((x) => x.id === +fp.produit_id.value); if (p) fp.unite.value = p.unite; };
+function editerPromo(o) {
+  cible = o; const d = ouvrir('#d-promo', o ? 'Modifier la promo' : 'Ajouter une promo');
+  fp.produit_id.replaceChildren(new Option('Aucun, promo libre', ''), ...E.produits.map((p) => new Option(`${p.nom} (${euros(p.prix)} €)`, p.id)));
+  if (o) {
+    fp.produit_id.value = o.produit_id || ''; for (const k of ['titre', 'detail', 'unite', 'debut', 'fin']) fp[k].value = o[k] || '';
+    fp.prix.value = euros(o.prix); fp.ancien_prix.value = o.ancien_prix ? euros(o.ancien_prix) : '';
+  }
+  fp.active.checked = !o || o.active; d.photo(o && o.photo_id); promoLiee(); $('.supprimer', d).hidden = !o; d.scrollTop = 0;
+}
+$('#b-promo').onclick = () => editerPromo(null);
+formulaire(fp, async (v) => {
+  v.active = fp.active.checked; v.photo_id = $('#d-promo').photoId;
+  await agir('POST', 'promotions' + (cible ? '/' + cible.id : ''), v, 'Promo enregistrée'); fermerTout();
+});
+$('#d-promo .supprimer').onclick = tenter(async () => { if (confirm('Supprimer cette promo ?')) { await agir('DELETE', 'promotions/' + cible.id, null, 'Promo supprimée'); fermerTout(); } });
+
+/* ---------- Écran TV ---------- */
+formulaire($('#f-reglages'), (v) => agir('POST', 'reglages', v, 'Réglages enregistrés'));
+formulaire($('#f-mdp'), async (v, f) => { await api('POST', 'admin/motdepasse', v); f.reset(); info('Mot de passe changé'); });
+$('#b-actualiser').onclick = tenter(async () => { E = await api('GET', 'admin/etat'); dessiner(); info('Actualisé'); });
+$('#b-sortir').onclick = tenter(async () => { await api('POST', 'deconnexion'); montrer(false); });
+$('#adresse').textContent = location.host + '/tv';
+
+function vue(n) {
+  $$('nav button').forEach((b) => (b.dataset.vue === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  for (const k of ['produits', 'promotions', 'ecran']) $('#v-' + k).hidden = k !== n;
+  $('#apercu').replaceChildren(...(n === 'ecran' ? [el('iframe', { src: '/tv?apercu=1', title: 'Aperçu de la télévision' })] : []));
+  if (n === 'ecran' && E) { const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; }
+  scrollTo(0, 0);
+}
+$$('nav button').forEach((b) => (b.onclick = () => vue(b.dataset.vue)));
+function montrer(ouvert) { $('#connexion').hidden = ouvert; $('#app').hidden = !ouvert; if (!ouvert) { E = null; $('#apercu').replaceChildren(); } }
+async function entrer() { E = await api('GET', 'admin/etat'); montrer(true); dessiner(); vue('produits'); }
+formulaire($('#f-connexion'), async (v, f) => { await api('POST', 'connexion', v); f.reset(); await entrer(); });
+entrer().catch((e) => { montrer(false); if (!/Connectez-vous/.test(e.message)) $('#f-connexion .erreur').textContent = e.message; });

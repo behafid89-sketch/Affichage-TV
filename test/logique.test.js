@@ -1,0 +1,16 @@
+const t = require('node:test'), a = require('node:assert');
+const { lireAdresse, vueTele, centimes } = require('../server.js');
+t('adresse de base avec mot de passe spécial', () => {
+  const c = lireAdresse(' postgresql://postgres.abc:[p@ss:w/rd#1%]@aws-0-eu-west-3.pooler.supabase.com:5432/postgres ');
+  a.equal(c.password, 'p@ss:w/rd#1%'); a.equal(c.user, 'postgres.abc'); a.equal(c.port, 5432);
+  a.throws(() => lireAdresse(''));
+});
+t('prix', () => { a.equal(centimes('14,90 €', 'P'), 1490); a.equal(centimes('19.99', 'P'), 1999); for (const x of ['', '0', 'abc', '-3', '1,234']) a.throws(() => centimes(x, 'P')); });
+t('promotions selon la date', () => {
+  const p = { id: 1, nom: 'X', detail: '', categorie_id: 1, prix: 2000, unite: 'kg', photo_id: null, visible: true };
+  const o = { id: 1, produit_id: 1, titre: '', detail: '', prix: 1500, unite: 'kg', debut: '2026-12-10', fin: '2026-12-12', active: true };
+  const c = { categories: [{ id: 1, nom: 'B' }], produits: [p], promotions: [o], reglages: {} };
+  a.equal(vueTele(c, '2026-12-09').promos.length, 0); a.equal(vueTele(c, '2026-12-13').promos.length, 0);
+  const v = vueTele(c, '2026-12-12'); a.equal(v.promos[0].ancien, 2000); a.equal(v.rayons[0].produits[0].prix, 1500);
+  p.visible = false; a.equal(vueTele(c, '2026-12-12').promos.length, 0);
+});

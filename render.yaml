@@ -1,0 +1,15 @@
+# Installation sur Render : New > Blueprint > choisir ce dépôt.
+services:
+  - type: web
+    name: affichage-hammamet
+    runtime: node
+    region: frankfurt
+    plan: free            # "starter" pour supprimer la mise en veille
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL   # adresse "Session pooler" de Supabase
+        sync: false
+      - key: ADMIN_PASSWORD # mot de passe de /admin, 10 caractères minimum
+        sync: false

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7b1023">
+<title>Gestion de l’écran, Maison Hammamet</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header><img src="/logo.png" alt="Maison Hammamet"></header>
+
+<main id="connexion" hidden>
+  <form id="f-connexion"><input type="text" name="utilisateur" value="admin" autocomplete="username" hidden>
+    <h1>Gestion de l’écran</h1>
+    <label>Mot de passe <input name="motdepasse" type="password" autocomplete="current-password" required></label>
+    <p class="erreur" role="alert"></p>
+    <button class="fort">Se connecter</button>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <section id="v-produits">
+    <div class="titre"><h1>Produits</h1><button class="fort" id="b-produit">Ajouter un produit</button></div>
+    <div id="l-produits"></div>
+  </section>
+  <section id="v-promotions" hidden>
+    <div class="titre"><h1>Promotions</h1><button class="fort" id="b-promo">Ajouter une promo</button></div>
+    <div id="l-promos"></div>
+  </section>
+  <section id="v-ecran" hidden>
+    <div class="titre"><h1>Écran TV</h1><button id="b-actualiser">Actualiser</button></div>
+    <p id="tele"></p>
+    <div id="apercu"></div>
+    <p class="note">Aperçu en direct. Adresse à ouvrir sur la télévision : <strong id="adresse"></strong></p>
+    <p><a href="/aide">Guide d’installation sur la télévision</a></p>
+    <form id="f-reglages">
+      <h2>Réglages</h2>
+      <label>Message en bas de l’écran <input name="message" maxlength="140" placeholder="Laisser vide pour ne rien afficher"></label>
+      <div class="deux">
+        <label>Durée d’une page, en secondes <input name="duree_page" type="number" min="5" max="60" required></label>
+        <label>Durée d’une promo, en secondes <input name="duree_promo" type="number" min="4" max="60" required></label>
+      </div>
+      <p class="erreur" role="alert"></p>
+      <button class="fort">Enregistrer les réglages</button>
+    </form>
+    <h2>Rayons</h2>
+    <div id="l-rayons"></div>
+    <button id="b-rayon">Ajouter un rayon</button>
+    <form id="f-mdp"><input type="text" name="utilisateur" value="admin" autocomplete="username" hidden>
+      <h2>Changer le mot de passe</h2>
+      <label>Mot de passe actuel <input name="ancien" type="password" autocomplete="current-password" required></label>
+      <label>Nouveau mot de passe, 10 caractères minimum <input name="nouveau" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="erreur" role="alert"></p>
+      <button>Changer le mot de passe</button>
+    </form>
+    <button id="b-sortir">Se déconnecter</button>
+  </section>
+  <nav>
+    <button data-vue="produits">Produits</button><button data-vue="promotions">Promotions</button><button data-vue="ecran">Écran TV</button>
+  </nav>
+</main>
+
+<dialog id="d-prix"><form>
+  <h2></h2>
+  <label>Nouveau prix, en euros <input name="prix" inputmode="decimal" autocomplete="off" required></label>
+  <p class="erreur" role="alert"></p>
+  <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
+</form></dialog>
+
+<dialog id="d-rayon"><form>
+  <h2></h2>
+  <label>Nom du rayon <input name="nom" maxlength="30" required></label>
+  <p class="erreur" role="alert"></p>
+  <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
+</form></dialog>
+
+<dialog id="d-produit"><form>
+  <h2></h2>
+  <div class="choix-photo"><div class="vignette"></div><div><label class="bouton">Choisir une photo<input type="file" accept="image/*"></label><button type="button" class="sans-photo">Retirer la photo</button></div></div>
+  <label>Nom <input name="nom" maxlength="60" required></label>
+  <label>Précision (origine, découpe), facultatif <input name="detail" maxlength="60"></label>
+  <label>Rayon <select name="categorie_id"></select></label>
+  <div class="deux"><label>Prix, en euros <input name="prix" inputmode="decimal" autocomplete="off" required></label><label>Vendu à <select name="unite"></select></label></div>
+  <label class="case"><input type="checkbox" name="visible"> Afficher sur la télévision</label>
+  <p class="erreur" role="alert"></p>
+  <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
+  <button type="button" class="supprimer">Supprimer ce produit</button>
+</form></dialog>
+
+<dialog id="d-promo"><form>
+  <h2></h2>
+  <label>Produit concerné <select name="produit_id"></select></label>
+  <label>Titre <input name="titre" maxlength="60"></label>
+  <label>Précision, facultatif <input name="detail" maxlength="80"></label>
+  <div class="deux"><label>Prix promo, en euros <input name="prix" inputmode="decimal" autocomplete="off" required></label><label>Vendu à <select name="unite"></select></label></div>
+  <label class="libre">Ancien prix, facultatif <input name="ancien_prix" inputmode="decimal" autocomplete="off"></label>
+  <div class="deux"><label>Début, facultatif <input name="debut" type="date"></label><label>Fin, facultatif <input name="fin" type="date"></label></div>
+  <div class="choix-photo"><div class="vignette"></div><div><label class="bouton">Choisir une photo<input type="file" accept="image/*"></label><button type="button" class="sans-photo">Retirer la photo</button></div></div>
+  <label class="case"><input type="checkbox" name="active"> Promotion active</label>
+  <p class="erreur" role="alert"></p>
+  <div class="actions"><button type="button" class="fermer">Annuler</button><button class="fort">Enregistrer</button></div>
+  <button type="button" class="supprimer">Supprimer cette promo</button>
+</form></dialog>
+<div id="info" role="status"></div>
+<script src="/admin.js"></script>
+</body>
+</html>

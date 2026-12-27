@@ -1,0 +1,10 @@
+{
+  "name": "affichage-tv",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Affichage commercial TV de Maison Hammamet",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "engines": { "node": ">=20 <25" },
+  "dependencies": { "pg": "^8.13.0" }
+}
