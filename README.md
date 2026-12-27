@@ -18,7 +18,7 @@ Mot de passe oublié : changer `ADMIN_PASSWORD` dans Render le réinitialise.
 ## Bibliothèque de photos
 
 Onglet **Photos** de `/admin` : importer, générer, choisir la photo principale, supprimer. Toutes les photos sont mises en 1280 x 720 JPEG et gardées dans la base.
-Par défaut, la génération utilise FLUX.1 [schnell] sur AI Horde, réseau public de volontaires, avec la clé anonyme officielle. Délai variable, sans garantie. Le serveur crée une proposition pour chaque produit sans photo ; rien ne va sur la télévision sans validation.
+Par défaut, la génération utilise Z-Image Turbo ou FLUX.1 [schnell] sur AI Horde, réseau public de volontaires, avec la clé anonyme officielle. Délai variable, sans garantie. Le serveur crée une proposition pour chaque produit sans photo ; rien ne va sur la télévision sans validation.
 En option : FLUX.2 [klein] sur Cloudflare Workers AI. Sa clé se saisit dans l'application, est vérifiée puis chiffrée ; elle est liée à `DB_PASSWORD` (à reconnecter si ce mot de passe change).
 Le catalogue de départ et les descriptions d'images sont dans `catalogue.js`.
 

@@ -306,7 +306,7 @@ async function connecterIA(d) {
   await ecrire('ia', { compte, jeton: chiffrer(jeton) });
 }
 /* Générateur par défaut : AI Horde, réseau public de volontaires ouvert à l'usage anonyme (clé publique officielle).
-   Modèle FLUX.1 [schnell], licence Apache 2.0. Gratuit, mais le délai dépend du nombre de volontaires. */
+   Modèles Z-Image Turbo et FLUX.1 [schnell], licence Apache 2.0. Gratuit, mais le délai dépend du nombre de volontaires. */
 const HORDE_URL = process.env.HORDE_URL || 'https://aihorde.net/api/v2';
 const HORDE_ENTETES = { 'Content-Type': 'application/json', apikey: '0000000000', 'Client-Agent': 'affichage-hammamet:1.0:github.com/behafid89-sketch' };
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -320,18 +320,21 @@ async function horde(chemin, options) {
   const e = new Erreur(r.status === 429 ? 429 : 502, r.status === 429 ? 'Le générateur est très demandé. Réessayez dans une minute.' : 'Le générateur a refusé la demande. Réessayez dans un instant.');
   e.rc = d.rc; throw e;
 }
+const avance = new Map(); // attente annoncée, en secondes
 async function genererLibre(nom, rayon, precision, delai) {
   const limite = Date.now() + delai;
   const demande = (width, height) => horde('/generate/async', { method: 'POST', body: JSON.stringify({
     prompt: consigneCourte(nom, rayon, precision),
-    params: { width, height, steps: 4, cfg_scale: 1, sampler_name: 'k_euler', n: 1 },
-    models: ['Flux.1-Schnell fp8 (Compact)'], nsfw: false, censor_nsfw: true, r2: false, shared: false, slow_workers: true
+    params: { width, height, steps: 8, cfg_scale: 1, sampler_name: 'k_euler', n: 1 },
+    models: ['Z-Image-Turbo', 'Flux.1-Schnell fp8 (Compact)'], nsfw: false, censor_nsfw: true, r2: false, shared: false, slow_workers: true
   }) });
   let t;
   try { t = await demande(1024, 576); } catch (e) { if (!/Kudos/i.test(e.rc || '')) throw e; t = await demande(768, 448); }
   for (;;) {
-    await pause(6000);
-    const c = await horde('/generate/check/' + t.id);
+    await pause(10000);
+    let c;
+    try { c = await horde('/generate/check/' + t.id); } catch (e) { if (Date.now() > limite) throw e; continue; }
+    if (c.queue_position != null) avance.set(nom, c.wait_time);
     if (c.done) break;
     if (c.faulted || c.is_possible === false) throw new Erreur(502, 'Aucun générateur libre pour le moment. Réessayez plus tard.');
     if (Date.now() > limite) { horde('/generate/status/' + t.id, { method: 'DELETE' }).catch(() => {}); throw new Erreur(504, 'Trop d’attente au générateur. Réessayez dans quelques minutes.'); }
@@ -341,29 +344,47 @@ async function genererLibre(nom, rayon, precision, delai) {
   return sharp(Buffer.from(g.img, 'base64')).resize(1280, 720, { fit: 'cover' }).sharpen({ sigma: 0.6 }).jpeg({ quality: 86 }).toBuffer();
 }
 
-// Crée une proposition pour chaque produit sans photo. Rien ne va sur la télévision avant validation.
+// Le serveur attend à la place de l'utilisateur : photos demandées d'abord, puis produits sans photo.
+// Chaque résultat est une proposition ; rien ne va sur la télévision avant validation.
+const enPrepa = new Set();
+const rates = new Map();
 let auTravail = false;
+async function traiterPhoto(p, precision, demandee) {
+  enPrepa.add(p.id);
+  try {
+    const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
+    const b = await genererLibre(p.nom, rayon, precision, 18 * 60e3), id = crypto.randomBytes(16).toString('hex');
+    await q(`insert into ${S}.photos(id,donnees,produit_id,origine,etat) select $1,$2,id,'ia','proposition' from ${S}.produits where id=$3`, [id, b, p.id]);
+    if (demandee) await retirerDemande(p.id);
+    rates.delete(p.id);
+    console.log('Photo proposée :', p.nom, id);
+  } catch (e) {
+    const n = (rates.get(p.id) || 0) + 1; rates.set(p.id, n);
+    if (demandee && n >= 4) { await retirerDemande(p.id).catch(() => {}); rates.delete(p.id); }
+    console.error('Photo ratée :', p.nom, e.message); await pause(30000);
+  } finally { enPrepa.delete(p.id); avance.delete(p.nom); await charger().catch(() => {}); }
+}
+const demandes = async () => (await lire('demandes')) || [];
+const retirerDemande = async (id) => ecrire('demandes', (await demandes()).filter((d) => d.produit_id !== id));
 async function remplir() {
   if (auTravail) return;
   auTravail = true;
-  const rates = new Map();
   // L'hébergement gratuit s'endort sans visite : on le garde éveillé le temps du travail.
   const reveil = setInterval(() => { if (process.env.RENDER_EXTERNAL_URL) fetch(process.env.RENDER_EXTERNAL_URL + '/healthz').catch(() => {}); }, 5 * 60e3);
   try {
     if ((await lire('remplissage')) == null) { await ecrire('remplissage', true); await charger(); }
-    while (await lire('remplissage')) {
-      const p = cache.produits.find((x) => !x.photo_id && !cache.photos.some((f) => f.produit_id === x.id) && (rates.get(x.id) || 0) < 3);
-      if (!p) { await ecrire('remplissage', false); await charger(); console.log('Photos : terminé.'); break; }
-      if (enGeneration) { await pause(5000); continue; }
-      try {
-        const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
-        const b = await genererLibre(p.nom, rayon, '', 10 * 60e3), id = crypto.randomBytes(16).toString('hex');
-        await q(`insert into ${S}.photos(id,donnees,produit_id,origine,etat) select $1,$2,id,'ia','proposition' from ${S}.produits where id=$3`, [id, b, p.id]);
-        await charger(); console.log('Photo proposée :', p.nom, id);
-      } catch (e) { rates.set(p.id, (rates.get(p.id) || 0) + 1); console.error('Photo ratée :', p.nom, e.message); }
-      await pause(+process.env.PAUSE_PHOTOS || 5000);
+    for (;;) {
+      const dem = (await demandes()).filter((d) => cache.produits.some((p) => p.id === d.produit_id));
+      const auto = await lire('remplissage');
+      const manque = auto ? cache.produits.filter((x) => !x.photo_id && !cache.photos.some((f) => f.produit_id === x.id) && (rates.get(x.id) || 0) < 5) : [];
+      if (!dem.length && !manque.length && !enPrepa.size) break;
+      const suite = dem.map((d) => [cache.produits.find((p) => p.id === d.produit_id), d.precision, true]).concat(manque.map((p) => [p, '', false]));
+      const a = suite.find(([p]) => !enPrepa.has(p.id));
+      if (a && enPrepa.size < 6) { traiterPhoto(...a); await pause(1500); } else await pause(5000);
     }
-  } catch (e) { console.error('Photos :', e.message); } finally { clearInterval(reveil); auTravail = false; }
+    if (await lire('remplissage')) { await ecrire('remplissage', false); await charger(); }
+    console.log('Photos : terminé.');
+  } catch (e) { console.error('Photos :', e.message); setTimeout(remplir, 60e3).unref(); } finally { clearInterval(reveil); auTravail = false; }
 }
 
 let enGeneration = false;
@@ -371,11 +392,15 @@ async function generer(d) {
   const p = cache.produits.find((x) => x.id === entier(d.produit_id));
   if (!p) throw new Erreur(404, 'Ce produit a été supprimé entre-temps.');
   const precision = texte(d.precision, 200);
+  if (!MODELES[d.qualite]) {
+    await ecrire('demandes', (await demandes()).filter((x) => x.produit_id !== p.id).concat({ produit_id: p.id, precision }));
+    remplir(); setTimeout(remplir, 8000).unref();
+    return { attente: true, etat: etat() };
+  }
   if (enGeneration) throw new Erreur(429, 'Une photo est déjà en préparation. Attendez quelques secondes.');
   enGeneration = true;
   try {
     const rayon = (cache.categories.find((k) => k.id === p.categorie_id) || {}).nom || '';
-    if (!MODELES[d.qualite]) return { image: (await genererLibre(p.nom, rayon, precision, 90000)).toString('base64') };
     const ia = await lire('ia');
     if (!ia) throw new Erreur(409, 'Connectez d’abord Cloudflare, ou choisissez la qualité « Standard ».');
     const f = new FormData();
@@ -391,7 +416,7 @@ async function generer(d) {
 
 /* ---------- API administrateur ---------- */
 const TABLES = { produits: 'produits', promotions: 'promotions', categories: 'categories' };
-const etat = () => Object.assign({}, cache, { aujourdhui: jourParis(), tele: { depuis: tele.vue ? Math.round((Date.now() - tele.vue) / 1000) : null, ua: tele.ua, plein: tele.plein } });
+const etat = () => Object.assign({}, cache, { enCours: [...enPrepa], aujourdhui: jourParis(), tele: { depuis: tele.vue ? Math.round((Date.now() - tele.vue) / 1000) : null, ua: tele.ua, plein: tele.plein } });
 
 async function admin(req, res, chemin) {
   const M = req.method;

@@ -204,14 +204,14 @@ function dessinerPhotos() {
   $('#compte-photos').textContent = `${E.produits.filter((p) => p.photo_id).length} produits sur ${E.produits.length} ont une photo.`;
   const attente = E.photos.filter((x) => x.etat === 'proposition').length, manque = E.produits.filter((p) => !E.photos.some((x) => x.produit_id === p.id)).length;
   $('#avis-ia').hidden = !attente && !manque;
-  $('#avis-ia p').textContent = (E.remplissage ? `Création des photos en cours : il en reste ${manque}, à peu près ${Math.max(1, Math.ceil(manque * 0.8))} min. Vous pouvez fermer cette page.` : manque ? `${manque} produits n’ont pas de photo.` : '')
+  $('#avis-ia p').textContent = (E.remplissage ? `Création des photos en cours : il en reste ${manque}. Comptez 10 à 30 minutes par groupe de six photos. Vous pouvez fermer cette page.` : manque ? `${manque} produits n’ont pas de photo.` : '')
     + (attente ? ` ${attente} ${attente > 1 ? 'photos attendent' : 'photo attend'} votre accord : touchez un produit pour la voir en grand.` : '');
   $('#b-remplir').hidden = !manque; $('#b-remplir').textContent = E.remplissage ? 'Arrêter' : 'Créer les photos manquantes';
   $('#b-tout').hidden = !attente;
   $('#galerie').replaceChildren(...l.map((p) => {
     const v = aValider(p), n = E.photos.filter((x) => x.produit_id === p.id && x.etat === 'ok').length;
     return el('button', { className: 'tuile', onclick: () => ouvrirPhotos(p) }, image('image', p.photo_id || (v[0] && v[0].id)),
-      el('span', {}, p.nom), el('small', { className: v.length ? 'a-valider' : '' }, v.length ? 'À valider' : !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
+      el('span', {}, p.nom), el('small', { className: v.length ? 'a-valider' : '' }, v.length ? 'À valider' : E.enCours.includes(p.id) ? 'En préparation…' : !p.photo_id ? 'Aucune photo' : n > 1 ? n + ' photos' : '1 photo'));
   }));
   if (!l.length) $('#galerie').append(el('p', { className: 'vide' }, 'Aucun produit ne correspond.'));
   if ($('#d-photos').open) ficherPhotos();
@@ -227,6 +227,7 @@ function ficherPhotos() {
   const p = E.produits.find((x) => x.id === produit);
   if (!p) return dp.close();
   const v = aValider(p);
+  $('#p-attente').hidden = !E.enCours.includes(p.id);
   $('#p-propositions').replaceChildren(...v.map((x) => el('div', {}, image('grande', x.id), el('p', {}, 'Cette photo ressemble-t-elle à votre produit ?'),
     el('div', { className: 'actions' }, el('button', { onclick: tenter(() => agir('DELETE', 'photos/' + x.id, null, 'Photo refusée')) }, 'Refuser'),
       el('button', { className: 'fort', onclick: tenter(async () => { await agir('POST', `photos/${x.id}/principale`, {}, 'Photo acceptée'); suivante(); }) }, 'Accepter')))));
@@ -249,7 +250,7 @@ function suivante() {
 $('#b-remplir').onclick = tenter(() => agir('POST', 'remplir', { actif: !E.remplissage }));
 $('#b-tout').onclick = tenter(async () => { if (confirm('Accepter toutes les photos sans les vérifier une par une ?')) await agir('POST', 'tout-accepter', {}, 'Photos acceptées'); });
 setInterval(async () => { // suit l'avancement sans déranger une saisie en cours
-  if (!E || !E.remplissage || document.hidden || $('#v-photos').hidden || $('dialog[open]')) return;
+  if (!E || !(E.remplissage || E.enCours.length) || document.hidden || $('#v-photos').hidden || $('dialog[open]')) return;
   try { E = await api('GET', 'admin/etat'); if (!$('dialog[open]')) dessinerPhotos(); } catch (e) { /* prochain essai */ }
 }, 15000);
 const supprimerPhoto = (id) => tenter(async () => { if (confirm('Supprimer définitivement cette photo ?')) await agir('DELETE', 'photos/' + id, null, 'Photo supprimée'); })();
@@ -287,14 +288,15 @@ $('#p-refuser').onclick = () => { passage++; essai = null; etape('p-fiche'); };
 
 async function creer(bouton) {
   const tour = ++passage, texte = bouton.textContent;
-  bouton.disabled = true; bouton.textContent = 'Création en cours, jusqu’à 1 min…';
+  bouton.disabled = true; bouton.textContent = 'Envoi de la demande…';
   try {
     const d = await api('POST', 'admin/generer', demandeIA);
+    if (d.attente) { E = d.etat; dessiner(); etape('p-fiche'); $('#p-attente').hidden = false; return; }
     const i = await lireImage(`data:image/${d.image.startsWith('iVBOR') ? 'png' : d.image.startsWith('UklG') ? 'webp' : 'jpeg'};base64,${d.image}`);
     if (tour === passage && dp.open) apercevoir(i, 'ia');
   } finally { bouton.textContent = texte; bouton.disabled = false; }
 }
-formulaire($('#p-reglages'), async (v, f) => { demandeIA = { produit_id: produit, precision: v.precision, qualite: v.qualite }; await creer($('.fort', f)); });
+formulaire($('#p-reglages'), async (v, f) => { demandeIA = { produit_id: produit, precision: v.precision, qualite: v.qualite }; await creer($('.fort', f)); f.precision.value = ''; });
 const surApercu = (f) => async (ev) => {
   const err = $('#p-apercu .erreur'), b = ev.currentTarget, tous = $$('#p-apercu button'); err.textContent = '';
   tous.forEach((x) => x !== $('#p-refuser') && (x.disabled = true));
