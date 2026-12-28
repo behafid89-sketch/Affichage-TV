@@ -278,7 +278,6 @@
 .cine .phare .fond .photo:after { -webkit-animation: eclat .8s .1s ease-in-out both; animation: eclat .8s .1s ease-in-out both; }
 /* Page des prix : photos lumineuses, seul le bas est ombré pour lire le prix */
 .m4 .fond:after { height: 60%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.72) 42%, rgba(12,3,5,.94)); }
-.cine .tableau .photo.pleine { -webkit-filter: brightness(1.08) saturate(1.12) contrast(1.03); filter: brightness(1.08) saturate(1.12) contrast(1.03); }
 .cine .eclaire .fond:before { opacity: 0; }
 .cine .tete { background: linear-gradient(#e0213d, #b3122a 55%, #7d0a19); }
 @-webkit-keyframes faisceauA { from { -webkit-transform: rotate(-15deg); } to { -webkit-transform: rotate(13deg); } }
@@ -342,7 +341,6 @@
 .cine .tableau .photo.claire:not(.pose):before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at 50% 42%, rgba(18,6,8,0) 48%, rgba(18,6,8,.22) 74%, rgba(18,6,8,.5) 100%); }
 .cine .pair .legende:before { left: -2.6rem; right: -1.6rem; background: radial-gradient(ellipse at 52% 52%, rgba(22,3,8,.9) 0, rgba(22,3,8,.66) 40%, rgba(22,3,8,0) 70%); }
 /* Couleurs d'origine : ni éclaircies, ni saturées */
-.cine .tableau .photo.pleine { -webkit-filter: none; filter: none; }
 .grand-logo { -webkit-filter: brightness(1.2); filter: brightness(1.2); }
 /* La date et l'heure */
 #horloge { display: none; }
@@ -362,3 +360,24 @@
 .feu-devant { position: absolute; z-index: 3; left: 7.6rem; width: 11.6rem; bottom: 0; height: 2.9rem; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 14%); mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 14%); }
 .cine .pair .feu-devant { left: 0; width: 11.4rem; -webkit-mask-image: linear-gradient(90deg, #000 86%, rgba(0,0,0,0)); mask-image: linear-gradient(90deg, #000 86%, rgba(0,0,0,0)); }
 .m4.avec-message .feu-devant { bottom: .6rem; }
+
+/* Plus de lumière partout, et quatre niveaux au choix dans l'admin */
+.cine .ouverture { background: #26060f radial-gradient(ellipse at 50% 42%, #f5364f 0, #b5142e 34%, #640a1c 66%, #26060f 100%); }
+.cine .plein { background: #26060f radial-gradient(ellipse at 69% 44%, #ff4a5c 0, #c0182f 32%, #6a0b1e 64%, #26060f 100%); }
+.cine .plein.pair { background: #26060f radial-gradient(ellipse at 31% 44%, #ff4a5c 0, #c0182f 32%, #6a0b1e 64%, #26060f 100%); }
+.cine .tete { background: #1c070b radial-gradient(ellipse at 50% 0, #ee2a44 0, #a31026 40%, #480a16 76%, #1c070b 100%); }
+.m4 .fond { background: radial-gradient(ellipse at 50% 38%, rgba(255,226,184,.42) 0, rgba(255,214,160,.16) 42%, rgba(0,0,0,0) 74%), url(/ardoise.jpg) center/cover no-repeat #2a1e1e; }
+.carreau, .tirage.ardoise { background: radial-gradient(ellipse at 50% 38%, rgba(255,226,184,.42) 0, rgba(255,214,160,.16) 42%, rgba(0,0,0,0) 74%), url(/ardoise.jpg) center/cover no-repeat #2a1e1e; }
+/* L'ombre ne couvre plus que le nom et le prix */
+.m4 .fond:after { height: 50%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.5) 34%, rgba(12,3,5,.86)); }
+.devanture:after { box-shadow: inset 0 0 1.6rem .2rem rgba(8,2,3,.55); }
+.lum2 .modele .photo.pleine, .lum2 .tirage img { -webkit-filter: brightness(1.1); filter: brightness(1.1); }
+.lum3 .modele .photo.pleine, .lum3 .tirage img { -webkit-filter: brightness(1.22); filter: brightness(1.22); }
+.lum4 .modele .photo.pleine, .lum4 .tirage img { -webkit-filter: brightness(1.36); filter: brightness(1.36); }
+.lum2 .tirage img.sort, .lum2 .socle img { -webkit-filter: brightness(1.1) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.65)); filter: brightness(1.1) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.65)); }
+.lum3 .tirage img.sort, .lum3 .socle img { -webkit-filter: brightness(1.22) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.6)); filter: brightness(1.22) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.6)); }
+.lum4 .tirage img.sort, .lum4 .socle img { -webkit-filter: brightness(1.36) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.55)); filter: brightness(1.36) drop-shadow(.06rem .16rem .14rem rgba(0,0,0,.55)); }
+.lum3 .tableau .fond:after { height: 46%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.42) 34%, rgba(12,3,5,.8)); }
+.lum4 .tableau .fond:after { height: 44%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.36) 34%, rgba(12,3,5,.74)); }
+.lum4 .photo.claire:before { display: none; }
+.feu-photo { height: 46%; }

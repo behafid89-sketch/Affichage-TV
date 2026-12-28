@@ -379,7 +379,7 @@ function vue(n) {
   $$('nav button').forEach((b) => (b.dataset.vue === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   for (const k of ['produits', 'photos', 'promotions', 'ecran']) $('#v-' + k).hidden = k !== n;
   $('#apercu').replaceChildren(...(n === 'ecran' ? [el('iframe', { src: '/tv?apercu=1', title: 'Aperçu de la télévision' })] : []));
-  if (n === 'ecran' && E) { dessinerVideo(); const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; f.mention.checked = E.reglages.mention; }
+  if (n === 'ecran' && E) { dessinerVideo(); const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo', 'luminosite']) f[k].value = E.reglages[k]; f.mention.checked = E.reglages.mention; }
   scrollTo(0, 0);
 }
 $$('nav button').forEach((b) => (b.onclick = () => vue(b.dataset.vue)));

@@ -99,6 +99,7 @@
       if (d.promos.length) scenes.push({ cle: 'promo' + k % d.promos.length, promo: d.promos[k++ % d.promos.length] });
     }
     while (k < d.promos.length) scenes.push({ cle: 'promo' + k, promo: d.promos[k++] });
+    for (i = 1; i < 5; i++) classe(scene, 'lum' + i, i === (d.luminosite || 2));
     ecrire($('message'), d.message); classe(scene, 'avec-message', !!d.message);
     classe(scene, 'pret', !!scenes.length);
     if (!scenes.length) { nScene = -1; ecrire($('attente-texte'), 'Ouverture dans un instant'); return; }

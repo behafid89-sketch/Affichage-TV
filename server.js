@@ -17,7 +17,7 @@ const S = 'affichage_tv'; // schéma séparé : invisible depuis l'API publique 
 const SESSION_JOURS = 30;
 const CATEGORIES = ['Bœuf', 'Agneau', 'Veau', 'Volaille', 'Abats', 'Canard', 'Rôtis', 'Charcuterie', 'Boisson', 'Grillades'];
 const UNITES = ['kg', 'pièce', 'lot', 'barquette', '100 g'];
-const REGLAGES = { message: '', duree_page: 12, duree_promo: 8, mention: true };
+const REGLAGES = { message: '', duree_page: 12, duree_promo: 8, mention: true, luminosite: 2 };
 
 class Erreur extends Error { constructor(code, msg) { super(msg); this.code_http = code; } }
 
@@ -232,7 +232,7 @@ function vueTele(c, jour, coupes) {
       return Object.assign({ nom: soigner(p.nom), detail: soignerDetail(p.detail), prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) }, forme(p.photo_id));
     })
   })).filter((k) => k.produits.length);
-  return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo, video: c.video ? { id: c.video.id, duree: c.video.duree } : null };
+  return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo, luminosite: c.reglages.luminosite || 2, video: c.video ? { id: c.video.id, duree: c.video.duree } : null };
 }
 const empreinte = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
 
@@ -487,7 +487,7 @@ async function admin(req, res, chemin) {
   if (chemin === 'ia' && M === 'DELETE') { await q(`delete from ${S}.reglages where cle='ia'`); await charger(); return envoyer(res, 200, etat()); }
   if (M === 'POST' && chemin === 'reglages') {
     const d = await json(req);
-    await ecrire('ecran', { message: texte(d.message, 140), duree_page: borne(d.duree_page, 5, 60), duree_promo: borne(d.duree_promo, 4, 60), mention: d.mention !== false });
+    await ecrire('ecran', { message: texte(d.message, 140), duree_page: borne(d.duree_page, 5, 60), duree_promo: borne(d.duree_promo, 4, 60), luminosite: d.luminosite == null ? cache.reglages.luminosite : borne(d.luminosite, 1, 4), mention: d.mention !== false });
     await charger(); return envoyer(res, 200, etat());
   }
   if (M === 'POST' && chemin === 'motdepasse') {
