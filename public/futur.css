@@ -41,10 +41,11 @@ h1, h2, p { margin: 0; font-weight: 400; }
 .case { position: absolute; opacity: 0; -webkit-transform: translateX(-.4rem); transform: translateX(-.4rem); -webkit-transition: opacity .4s, -webkit-transform .4s; transition: opacity .4s, transform .4s; }
 .case.vu { opacity: 1; -webkit-transform: none; transform: none; }
 .case h2 { position: absolute; left: .18rem; font-weight: 800; color: #fffaf0; }
-.case .prix { position: absolute; left: .17rem; white-space: nowrap; font-weight: 800; -webkit-transform-origin: 0 100%; transform-origin: 0 100%; -webkit-transition: -webkit-transform .4s cubic-bezier(.2,1.5,.4,1); transition: transform .4s cubic-bezier(.2,1.5,.4,1); }
+.case .prix { -webkit-filter: drop-shadow(0 0 .03rem #1c0306) drop-shadow(0 0 .07rem #1c0306) drop-shadow(0 .02rem .1rem rgba(20,2,5,.9)); filter: drop-shadow(0 0 .03rem #1c0306) drop-shadow(0 0 .07rem #1c0306) drop-shadow(0 .02rem .1rem rgba(20,2,5,.9)); position: absolute; left: .17rem; white-space: nowrap; font-weight: 800; -webkit-transform-origin: 0 100%; transform-origin: 0 100%; -webkit-transition: -webkit-transform .4s cubic-bezier(.2,1.5,.4,1); transition: transform .4s cubic-bezier(.2,1.5,.4,1); }
 .case .prix span { display: inline-block; vertical-align: top; } .case .u { font-weight: 600; color: #ffe3a8; }
 .case.phare .prix { -webkit-transform: scale(1.09); transform: scale(1.09); }
 .case p { position: absolute; right: .2rem; font-weight: 600; text-align: right; }
+.case { background: -webkit-radial-gradient(0 100%, ellipse, rgba(22,2,6,.78) 0, rgba(22,2,6,.5) 26%, rgba(22,2,6,0) 52%); background: radial-gradient(ellipse at 0 100%, rgba(22,2,6,.78) 0, rgba(22,2,6,.5) 26%, rgba(22,2,6,0) 52%); }
 .case b { position: absolute; width: .5rem; height: .5rem; border: 0 solid #ffcd64; -webkit-transition: width .3s, height .3s, border-color .3s; transition: width .3s, height .3s, border-color .3s; }
 .case .a { left: 0; top: 0; border-width: .035rem 0 0 .035rem; } .case .b { right: 0; top: 0; border-width: .035rem .035rem 0 0; } .case .d { left: 0; bottom: 0; border-width: 0 0 .035rem .035rem; } .case .f { right: 0; bottom: 0; border-width: 0 .035rem .035rem 0; }
 .case.phare b { width: 1.1rem; height: 1.1rem; border-color: #fff6d8; }
