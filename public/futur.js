@@ -15,10 +15,18 @@
   function mix(a, b, u) { return a + (b - a) * u; }
   function pic(x) { return Math.exp(-x * x); }
 
+  // /futur?planche=1 : toutes les viandes isolées sur une page, pour les contrôler d'un coup d'œil
+  if (/[?&]planche=/.test(location.search)) {
+    var q = new XMLHttpRequest(); q.onload = function () {
+      var d = JSON.parse(q.responseText), i, j; document.body.style.cssText = 'overflow:auto;cursor:auto;height:auto;background:#5e1420;font:14px Arial;color:#fff'; vider(document.body);
+      for (i = 0; i < d.rayons.length; i++) for (j = 0; j < d.rayons[i].produits.length; j++) { var x = d.rayons[i].produits[j], c = el('div'), m = el('img'); c.style.cssText = 'display:inline-block;width:170px;height:158px;margin:2px;text-align:center;vertical-align:top;font-size:14px'; m.src = '/photo/' + x.photo + (x.holo ? '-h' + x.holo + '.webp' : '.jpg'); m.style.cssText = 'max-width:166px;max-height:130px;' + (x.holo ? '' : 'border:2px solid #fc6'); c.appendChild(m); c.appendChild(el('div', '', x.nom + (x.holo ? '' : ' (entière)'))); document.body.appendChild(c); }
+    }; q.open('GET', '/api/futur', true); q.send(); return;
+  }
+
   /* ---------- Puce graphique ---------- */
   var gl = null, opt = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' };
   try { gl = toile.getContext('webgl', opt) || toile.getContext('experimental-webgl', opt); } catch (e) {}
-  if (!gl) { location.replace('/tv'); return; }
+  if (!gl) { racine.style.fontSize = (window.innerWidth || 1920) / 19.2 + 'px'; ecrire($('attente'), 'Cet écran ne peut pas afficher la version du futur. Retour à l’écran habituel…'); setTimeout(function () { location.replace('/tv'); }, 9000); return; }
   toile.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 2000); });
   var ECH = 1, FIN = 1; // définition de l'image et part des points affichés : baissées si la télé est trop lente
 

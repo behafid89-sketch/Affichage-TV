@@ -242,7 +242,7 @@ function heureParis(d = new Date()) {
 const enCours = (o, j) => o.active && (!o.debut || o.debut <= j) && (!o.fin || o.fin >= j);
 
 // Accents et œ remis à l'écran ; ce qui est saisi dans l'admin n'est pas modifié.
-const MOTS = { boeuf: 'bœuf', coeur: 'cœur', epaule: 'épaule', gite: 'gîte', cote: 'côte', cotes: 'côtes', cotelette: 'côtelette', cotelettes: 'côtelettes', fermiere: 'fermière', entrecote: 'entrecôte', hache: 'haché', hachee: 'hachée', carre: 'carré', pave: 'pavé', roti: 'rôti', decouverte: 'découverte', speciale: 'spéciale', 'paté': 'pâté', 'patés': 'pâtés', algerien: 'algérien', algerienne: 'algérienne', canarad: 'canard' };
+const MOTS = { boeuf: 'bœuf', coeur: 'cœur', epaule: 'épaule', gite: 'gîte', cote: 'côte', cotes: 'côtes', cotelette: 'côtelette', cotelettes: 'côtelettes', fermiere: 'fermière', entrecote: 'entrecôte', hache: 'haché', hachee: 'hachée', carre: 'carré', pave: 'pavé', roti: 'rôti', decouverte: 'découverte', speciale: 'spéciale', 'paté': 'pâté', 'patés': 'pâtés', algerien: 'algérien', algerienne: 'algérienne', canarad: 'canard', qeue: 'queue' };
 const soigner = (t) => String(t || '').replace(/[A-Za-zÀ-ÿœŒ]+/g, (m) => {
   const b = MOTS[m.toLowerCase()]; return !b ? m : /^[A-ZÀ-Þ]/.test(m) ? b[0].toUpperCase() + b.slice(1) : b;
 }).replace(/'/g, '’');
