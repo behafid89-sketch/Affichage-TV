@@ -30,3 +30,9 @@ t('un produit sans prix ne va pas sur la télévision', () => {
   const c = { categories: [{ id: 1, nom: 'B' }], produits: [{ id: 1, nom: 'X', detail: '', categorie_id: 1, prix: null, unite: 'kg', visible: true }], promotions: [], reglages: {} };
   a.equal(vueTele(c, '2026-12-12').rayons.length, 0);
 });
+
+t('orthographe soignée à l’écran', () => {
+  const p = (id, nom, detail) => ({ id, nom, detail, categorie_id: 1, prix: 100, unite: 'kg', visible: true });
+  const v = vueTele({ categories: [{ id: 1, nom: 'B' }], produits: [p(1, "Epaule de boeuf", 'esp'), p(2, 'Cote filet', 'Esp'), p(3, "Coeur d'agneau", 'Espagne'), p(4, 'Entrecôte', '')], promotions: [], reglages: {} }, '2026-12-28').rayons[0].produits;
+  a.deepEqual(v.map((x) => x.nom + '/' + x.detail), ['Épaule de bœuf/Espagne', 'Côte filet/Espagne', 'Cœur d’agneau/Espagne', 'Entrecôte/']);
+});

@@ -165,6 +165,13 @@ const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - i
 const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const enCours = (o, j) => o.active && (!o.debut || o.debut <= j) && (!o.fin || o.fin >= j);
 
+// Accents et œ remis à l'écran ; ce qui est saisi dans l'admin n'est pas modifié.
+const MOTS = { boeuf: 'bœuf', coeur: 'cœur', epaule: 'épaule', gite: 'gîte', cote: 'côte', cotes: 'côtes', cotelette: 'côtelette', cotelettes: 'côtelettes', fermiere: 'fermière', entrecote: 'entrecôte', hache: 'haché', hachee: 'hachée', carre: 'carré', pave: 'pavé', roti: 'rôti', decouverte: 'découverte', speciale: 'spéciale' };
+const soigner = (t) => String(t || '').replace(/[A-Za-zÀ-ÿœŒ]+/g, (m) => {
+  const b = MOTS[m.toLowerCase()]; return !b ? m : /^[A-ZÀ-Þ]/.test(m) ? b[0].toUpperCase() + b.slice(1) : b;
+}).replace(/'/g, '’');
+const soignerDetail = (t) => /^\s*esp\.?\s*$/i.test(t || '') ? 'Espagne' : soigner(t);
+
 function vueTele(c, jour) {
   const actives = c.promotions.filter((o) => enCours(o, jour));
   const parProduit = new Map(c.produits.map((p) => [p.id, p]));
@@ -177,7 +184,7 @@ function vueTele(c, jour) {
     if (p && !p.visible) continue;
     if (p && !promoDe.has(p.id)) promoDe.set(p.id, o);
     promos.push({
-      titre: o.titre || (p ? p.nom : ''), detail: o.detail || (p ? p.detail : ''), prix: o.prix,
+      titre: soigner(o.titre || (p ? p.nom : '')), detail: soignerDetail(o.detail || (p ? p.detail : '')), prix: o.prix,
       ancien: p ? (o.unite === p.unite && p.prix > o.prix ? p.prix : null) : o.ancien_prix,
       unite: o.unite, photo: o.photo_id || (p && p.photo_id) || null, fin: o.fin,
       illustration: illustre(o.photo_id || (p && p.photo_id))
@@ -188,7 +195,7 @@ function vueTele(c, jour) {
     produits: c.produits.filter((p) => p.visible && p.prix != null && p.categorie_id === k.id).map((p) => {
       const o = promoDe.get(p.id);
       const ok = o && o.unite === p.unite && o.prix < p.prix;
-      return { nom: p.nom, detail: p.detail, prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) };
+      return { nom: soigner(p.nom), detail: soignerDetail(p.detail), prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) };
     })
   })).filter((k) => k.produits.length);
   return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo, video: c.video ? { id: c.video.id, duree: c.video.duree } : null };

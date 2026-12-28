@@ -248,3 +248,13 @@
 .vu .grand-logo { -webkit-animation: frapper .7s .35s cubic-bezier(.2,1.3,.4,1) both; animation: frapper .7s .35s cubic-bezier(.2,1.3,.4,1) both; }
 .accueil .ouverture .trait { top: 5.35rem; }
 .accueil .halal { top: 5.8rem; }
+
+/* Finitions */
+.m4 .plan { -webkit-transition: none; transition: none; }
+.cine .menu { position: absolute; left: 8.85rem; top: .43rem; height: .44rem; line-height: .44rem; font-size: 0; white-space: nowrap; }
+.cine .menu span { display: inline-block; margin-right: .42rem; font: 400 .32rem/.44rem Marcellus, Georgia, serif; color: #f3c9b8; }
+.cine .menu .ici { color: #ffe08a; border-bottom: .03rem solid #ffe08a; }
+.cine .avance { position: absolute; z-index: 5; left: 0; top: 1.28rem; width: 100%; height: .06rem; background: #fff3bf; -webkit-transform: scaleX(0); transform: scaleX(0); -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
+.cine .vu .avance { -webkit-animation: avancer 15s linear both; animation: avancer 15s linear both; }
+@-webkit-keyframes avancer { from { -webkit-transform: scaleX(0); } to { -webkit-transform: scaleX(1); } }
+@keyframes avancer { from { transform: scaleX(0); } to { transform: scaleX(1); } }

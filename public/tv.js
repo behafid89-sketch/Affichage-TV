@@ -215,9 +215,11 @@
     t.appendChild(axe); return t;
   }
   function trancher(t, suite) {
-    classe(t, 'joue', false); void t.offsetWidth; classe(t, 'joue', true);
-    plan.push(setTimeout(suite, 480)); plan.push(setTimeout(function () { classe(t, 'joue', false); }, 1750));
+    clearTimeout(finLame); classe(t, 'joue', false); void t.offsetWidth; classe(t, 'joue', true);
+    finLame = setTimeout(function () { classe(t, 'joue', false); }, 1750);
+    return setTimeout(suite, 480);
   }
+  var finLame, lame = null; // une seule lame, au-dessus de tout
 
   /* --- L'ouverture : la vidéo de la boucherie (ou un mur de photos), puis le grand logo dans les flammes --- */
   var film = null;
@@ -239,7 +241,7 @@
     return l;
   }
   function pageAccueil() {
-    var p = el('div', 'modele cine accueil'), a = el('div', 'ecran devanture vu'), b = el('div', 'ecran ouverture enseigne'), l = choixMur(), mur = el('div', 'mur'), i, j, t = couteau();
+    var p = el('div', 'modele cine accueil'), a = el('div', 'ecran devanture vu'), b = el('div', 'ecran ouverture enseigne'), l = choixMur(), mur = el('div', 'mur'), i, j;
     for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
     plan = [];
     for (i = 0; l.length && i < 3; i++) {
@@ -255,11 +257,11 @@
     }
     var g1 = el('img', 'grand-logo'), g2 = el('img', 'halal'); g1.src = '/logo-grand.png'; g2.src = '/halal.png';
     b.appendChild(g1); b.appendChild(el('div', 'trait')); b.appendChild(g2);
-    p.appendChild(a); p.appendChild(b); p.appendChild(t);
+    p.appendChild(a); p.appendChild(b);
     classe(scene, 'spectacle', true); classe(scene, 'debut', true);
     if (feu) feu.mettre(null, 1);
     plan.push(setTimeout(function () {
-      trancher(t, function () { classe(a, 'vu', false); classe(b, 'vu', true); if (film) try { film.e.pause(); } catch (e) {} if (feu) feu.mettre(b, 1); });
+      plan.push(trancher(lame, function () { classe(a, 'vu', false); classe(b, 'vu', true); if (film) try { film.e.pause(); } catch (e) {} if (feu) feu.mettre(b, 1); }));
     }, dureeMur() * 1000 - 480));
     return { noeud: p, ia: false };
   }
@@ -279,13 +281,21 @@
       c.appendChild(prixNu(v[i])); e.appendChild(c);
     }
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
-    var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre)); m.appendChild(tete); m.appendChild(z);
+    var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre));
+    // Le menu des rayons, s'il y a la place, et la barre d'or qui avance
+    if (s.titre.length <= 10 && donnees.rayons.length < 8) {
+      var menu = el('div', 'menu');
+      for (i = 0; i < donnees.rayons.length; i++) menu.appendChild(el('span', donnees.rayons[i].nom === s.titre ? 'ici' : '', donnees.rayons[i].nom));
+      tete.appendChild(menu);
+    }
+    var avance = el('div', 'avance'); avance.style.webkitAnimationDuration = avance.style.animationDuration = dureeTableau(s) / 1000 + 's';
+    m.appendChild(tete); m.appendChild(z); m.appendChild(avance);
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
-    var tranche = couteau(); p.appendChild(tranche);
+    
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
     function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
     function passer(k) {
-      trancher(tranche, function () { montrer(k); });
+      plan.push(trancher(lame, function () { montrer(k); }));
     }
     montrer(0); t = OUVERTURE;
     for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 480); })(i, t); t += VEDETTE; }
@@ -417,7 +427,8 @@
   }
   function suivante() {
     if (scenes.length < 2) { minuterie = setTimeout(suivante, 10000); return; }
-    nScene = (nScene + 1) % scenes.length; jouer();
+    nScene = (nScene + 1) % scenes.length;
+    if (MODELE === 4) minuterie = trancher(lame, jouer); else jouer();
   }
 
   /* --- Mémoire de secours --- */
@@ -474,7 +485,7 @@
     try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
   }
 
-  if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) { etincelles(); allumer(); } }
+  if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) { lame = couteau(); scene.appendChild(lame); etincelles(); allumer(); } }
   taille();
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });

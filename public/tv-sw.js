@@ -1,5 +1,5 @@
 /* Permet à /tv de se rouvrir même sans Internet, avec les derniers prix et photos. ES5 volontairement. */
-var CACHE = 'tv-20';
+var CACHE = 'tv-21';
 var BASE = ['/tv', '/tv.css', '/modeles.css', '/tv.js', '/logo-or.png', '/noir.jpg', '/craie.png', '/couteau.svg', '/halal.png', '/logo-grand.png', '/marcellus.ttf', '/hanken.ttf', '/icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE); }).then(function () { return self.skipWaiting(); }));
