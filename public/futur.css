@@ -3,9 +3,9 @@
 @font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
 html, body { margin: 0; height: 100%; background: #080103; overflow: hidden; cursor: none; }
 #ecran { position: absolute; left: 50%; top: 50%; width: 19.2rem; height: 10.8rem; margin: -5.4rem 0 0 -9.6rem; overflow: hidden; font: 400 .3rem/1 Hanken, Arial, sans-serif; color: #ffe3a8; }
-#gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#gl { -webkit-transform: translateZ(0); transform: translateZ(0); position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 h1, h2, p { margin: 0; font-weight: 400; }
-#tete { position: absolute; left: 0; right: 0; top: 0; height: 1.27rem; background: #1c070b radial-gradient(ellipse at 50% 0, #ee2a44 0, #a31026 40%, #480a16 76%, #1c070b 100%); border-bottom: .04rem solid #e6b95a; -webkit-transform: translateY(-1.5rem); transform: translateY(-1.5rem); -webkit-transition: -webkit-transform .8s cubic-bezier(.2,.9,.3,1); transition: transform .8s cubic-bezier(.2,.9,.3,1); }
+#tete { will-change: transform; position: absolute; left: 0; right: 0; top: 0; height: 1.27rem; background: #1c070b radial-gradient(ellipse at 50% 0, #ee2a44 0, #a31026 40%, #480a16 76%, #1c070b 100%); border-bottom: .04rem solid #e6b95a; -webkit-transform: translateY(-1.5rem); transform: translateY(-1.5rem); -webkit-transition: -webkit-transform .8s cubic-bezier(.2,.9,.3,1); transition: transform .8s cubic-bezier(.2,.9,.3,1); }
 .grille #tete { -webkit-transform: none; transform: none; }
 .or, #rayon { color: #f3cd6b; background: -webkit-linear-gradient(top, #fff3c4 8%, #f6c955 48%, #d08e1d 62%, #f3c65b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 #rayon { position: absolute; right: .45rem; top: .02rem; font: 400 .96rem/1.2rem Abril, Georgia, serif; white-space: nowrap; }
@@ -34,6 +34,9 @@ h1, h2, p { margin: 0; font-weight: 400; }
 .gprix .or { background: -webkit-linear-gradient(110deg, rgba(255,255,255,0) 44%, #fffdf2 50%, rgba(255,255,255,0) 56%) no-repeat, -webkit-linear-gradient(top, #fff3c4 8%, #f6c955 48%, #d08e1d 62%, #f3c65b); background-size: 300% 100%, 100% 100%; background-position: 120% 0, 0 0; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .gprix.vu .or { -webkit-animation: reflet 2.6s .4s ease-in-out infinite; animation: reflet 2.6s .4s ease-in-out infinite; }
 @-webkit-keyframes reflet { 0% { background-position: 120% 0, 0 0; } 55%, 100% { background-position: -20% 0, 0 0; } } @keyframes reflet { 0% { background-position: 120% 0, 0 0; } 55%, 100% { background-position: -20% 0, 0 0; } }
+.gprix.fondu { -webkit-transform: scale(1.35); transform: scale(1.35); -webkit-transform-origin: 30% 50%; transform-origin: 30% 50%; -webkit-transition: opacity .45s, -webkit-transform .55s cubic-bezier(.2,1.6,.4,1); transition: opacity .45s, transform .55s cubic-bezier(.2,1.6,.4,1); } .gprix.fondu.vu { -webkit-transform: none; transform: none; }
+#fiche i { -webkit-transform: scaleX(0); transform: scaleX(0); -webkit-transform-origin: 0 50%; transform-origin: 0 50%; -webkit-transition: -webkit-transform .7s .15s cubic-bezier(.2,.8,.2,1); transition: transform .7s .15s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 .25rem #ffb84d; } #fiche.vu i { -webkit-transform: none; transform: none; }
+.case.phare { box-shadow: 0 0 .4rem rgba(255,190,84,.6); }
 .fondu { opacity: 0; -webkit-transition: opacity .45s; transition: opacity .45s; } .fondu.vu { opacity: 1; }
 .case { position: absolute; opacity: 0; -webkit-transform: translateX(-.4rem); transform: translateX(-.4rem); -webkit-transition: opacity .4s, -webkit-transform .4s; transition: opacity .4s, transform .4s; }
 .case.vu { opacity: 1; -webkit-transform: none; transform: none; }
