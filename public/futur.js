@@ -51,12 +51,12 @@
     'varying float vA,vL;void main(){float d=length(gl_PointCoord-.5)*2.;float k=clamp(1.-d,0.,1.);k=k*k*.55+smoothstep(.52,.3,d);gl_FragColor=vec4(vec3(1.,.41+vL*.55,.13+vL*.5)*vA*k,0.);}');
   // Les photos : révélation par le laser, éclat de lumière, reflet au sol, cadre d'or si la photo est entière
   var pImg = programme(TETE + 'attribute vec2 aQ;uniform vec4 uB;varying vec2 vU;void main(){vU=aQ;gl_Position=P(uB.xy+aQ*uB.zw);}',
-    'varying vec2 vU;uniform sampler2D uX;uniform float uRev,uAl,uLu,uGl,uCa,uRf;uniform vec2 uPx;' +
+    'varying vec2 vU;uniform sampler2D uX;uniform float uRev,uAl,uLu,uGl,uCa,uRf;uniform vec2 uPx;uniform vec3 uTo;' +
     'void main(){if(vU.y>uRev)discard;vec2 u=vU;if(uRf>.5)u.y=1.-u.y;vec4 c=texture2D(uX,u);if(uCa>.5){vec2 b=min(vU,1.-vU)/uPx;float m=min(b.x,b.y);c=m<4.?vec4(1.,.8,.42,1.)*(m<2.8?1.:.25):c;c.a=1.;}' +
-    'vec3 r=c.rgb*uLu;float g=vU.x+vU.y*.25-uGl;r+=c.a*vec3(1.,.95,.84)*.26*smoothstep(.10,0.,abs(g));if(uRev<1.)r+=c.a*vec3(1.,.75,.4)*smoothstep(.09,0.,uRev-vU.y)*.8;float a=uAl;if(uRf>.5)a*=.2*(1.-vU.y);gl_FragColor=vec4(r*a,c.a*a);}');
+    'vec2 q=(vU-uTo.xy)*vec2(1.,uPx.x/uPx.y);vec3 r=c.rgb*uLu;float z=uTo.z*exp(-dot(q,q)*9.);r*=1.+z*(1.-smoothstep(.25,.95,max(c.r,max(c.g,c.b))));float g=vU.x+vU.y*.25-uGl;r+=c.a*vec3(1.,.95,.84)*.26*smoothstep(.10,0.,abs(g));if(uRev<1.)r+=c.a*vec3(1.,.75,.4)*smoothstep(.09,0.,uRev-vU.y)*.8;float a=uAl;if(uRf>.5)a*=.2*(1.-vU.y);gl_FragColor=vec4(r*a,c.a*a);}');
   // Lumière : socle, cône, anneau, onde, fond, selon uM
   var pLum = programme(TETE + 'attribute vec2 aQ;uniform vec4 uB;varying vec2 vU;void main(){vU=aQ;gl_Position=P(uB.xy+aQ*uB.zw);}',
-    'varying vec2 vU;uniform float uM,uT,uA,uE;' +
+    'varying vec2 vU;uniform float uM,uT,uA,uE,uK;' +
     'float gr(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float bru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gr(i),gr(i+vec2(1.,0.)),f.x),mix(gr(i+vec2(0.,1.)),gr(i+vec2(1.,1.)),f.x),f.y);}' +
     'float arc(float r,float R,float w){return smoothstep(w,w*.45,abs(r-R));}float tr(float a,float n,float p){return smoothstep(.0,.03,fract(a*n)-p);}' +
     'void main(){vec2 p=vU*2.-1.;vec3 c=vec3(0.);float al=0.;' +
@@ -65,6 +65,7 @@
     'else if(uM<1.5){float w=mix(.98,.58,vU.y),e=smoothstep(w,w-.03,abs(p.x));c=vec3(1.,.55,.24)*e*pow(vU.y,2.2)*smoothstep(1.,.9,vU.y+.06*p.x*p.x)*uA*uE*.55;}' +
     'else if(uM<2.5){float r=length(p);c=(vec3(1.,.95,.8)*arc(r,.9,.02)+vec3(1.,.42,.2)*arc(r,.9,.1)*.5+vec3(1.,.6,.3)*.12*step(r,.9))*uA;}' +
     'else if(uM<3.5){float r=length(p);c=vec3(1.,.8,.48)*arc(r,.94,.05*uA+.004)*uA;}' +
+    'else if(uM>6.5){float v=vU.y,x=p.x-uE*v,w=uK*mix(.10,1.,v),e=smoothstep(w,w*.25,abs(x)),co=smoothstep(w*.55,0.,abs(x));float po=.72+.5*bru(vec2(p.x*9.+uT*.25,v*7.-uT*.5));c=vec3(1.,.90,.68)*(e*.55+co*.35)*mix(1.,.38,v)*smoothstep(1.,.82,v)*po*uA;vec2 s=vec2(p.x/uK*2.6,v*13.);c+=vec3(1.,.96,.84)*exp(-dot(s,s))*1.6*uA;}' +
     'else if(uM>5.5){vec2 q=vec2(vU.x*7.,vU.y*2.2);float f=bru(q+vec2(uT*.16,uT*.05))*.55+bru(q*2.1-vec2(uT*.22,-uT*.09))*.3+bru(q*4.3+vec2(uT*.3,0.))*.15;f=smoothstep(.36,.82,f);c=vec3(1.,.42,.26)*f*uA*smoothstep(0.,.45,vU.y)*smoothstep(1.,.6,vU.y)*(.35+.65*smoothstep(.55,.0,abs(vU.x-uE)));}' +
     'else if(uM>4.5){float r=length(p);c=vec3(1.,.82,.5)*uA*exp(-r*r*4.);}' +
     'else{float r=length((vU-vec2(.5,.44))*vec2(1.6,1.));c=mix(vec3(.43,.05,.13),vec3(.19,.025,.06),smoothstep(0.,.42,r));c=mix(c,vec3(.03,.005,.012),smoothstep(.36,1.02,r));vec2 q=(vU-vec2(.5,-.32))*vec2(1.78,1.);float an=atan(q.x,q.y),ra=pow(.5+.5*sin(an*15.+uT*.42),4.)+.8*pow(.5+.5*sin(an*22.-uT*.31+1.),5.);c+=vec3(.70,.16,.10)*ra*exp(-length(q)*1.5)*.66*uA;c+=vec3(.75,.42,.14)*pow(.5+.5*sin(an*11.-uT*.23+2.),9.)*exp(-length(q)*1.35)*.5*uA;c+=(gr(vU*917.)-.5)*.012;al=1.;}' +
@@ -129,12 +130,12 @@
     var H = toile.height; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.max(0, Math.floor(H - (hz + h) * H / 1080)), toile.width, Math.ceil(h * H / 1080));
     gl.uniform3f(pSol.u.uZ, hz, h, a); gl.uniform1f(pSol.u.uT, t); gl.drawArrays(gl.LINES, 0, nSol); gl.disable(gl.SCISSOR_TEST);
   }
-  function image(o, cx, cy, w, rev, al, lu, gli, reflet) {
+  function image(o, cx, cy, w, rev, al, lu, gli, reflet, to) {
     if (!o.tex || rev <= 0 || al <= 0.004) return;
     var h = w * o.r; gl.useProgram(pImg.p); gl.bindBuffer(gl.ARRAY_BUFFER, CARRE); attributs(pImg, [['aQ', 2, 2, 0]]);
     gl.bindTexture(gl.TEXTURE_2D, o.tex);
     if (reflet) gl.uniform4f(pImg.u.uB, cx - w / 2, reflet, w, h * .45); else gl.uniform4f(pImg.u.uB, cx - w / 2, cy - h / 2, w, h);
-    gl.uniform1f(pImg.u.uRev, rev); gl.uniform1f(pImg.u.uAl, al); gl.uniform1f(pImg.u.uLu, lu); gl.uniform1f(pImg.u.uGl, gli == null ? -9 : gli);
+    gl.uniform1f(pImg.u.uRev, rev); gl.uniform3f(pImg.u.uTo, to ? to[0] : .5, to ? to[1] : .5, to ? to[2] : 0); gl.uniform1f(pImg.u.uAl, al); gl.uniform1f(pImg.u.uLu, lu); gl.uniform1f(pImg.u.uGl, gli == null ? -9 : gli);
     gl.uniform1f(pImg.u.uCa, o.entiere ? 1 : 0); gl.uniform1f(pImg.u.uRf, reflet ? 1 : 0); gl.uniform2f(pImg.u.uPx, 1 / w, 1 / h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function orbites(cx, cy, r, by, al, t) { if (al <= .01 || FIN < 1) return; gl.useProgram(pOrb.p); gl.bindBuffer(gl.ARRAY_BUFFER, ORB); attributs(pOrb, [['aV', 4, 4, 0]]); var u = pOrb.u; gl.uniform4f(u.uB, cx, cy, r, by); gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, toile.width / 1920); gl.uniform1f(u.uA, al); gl.drawArrays(gl.POINTS, 0, nOrb); }
@@ -146,6 +147,14 @@
     gl.uniform1f(u.uT, o.t); gl.uniform1f(u.uS, o.s * toile.width / 1920); gl.uniform1f(u.uAl, o.al); gl.uniform1f(u.uK, o.k ? 1 : 0); gl.uniform1f(u.uD, o.d || 0); gl.drawArrays(gl.POINTS, 0, Math.floor(n * FIN));
   }
   function socle(cx, by, r, on, t, force) { lumiere(1, cx - r * 1.12, by - r * 1.72, r * 2.24, r * 1.72, t, on, force); lumiere(0, cx - r * 1.18, by - r * .236, r * 2.36, r * .472, t, on, force); }
+  // Une lampe torche au-dessus d'un produit : elle s'allume en clignotant, puis balance doucement
+  function allumage(u) { return u <= 0 ? 0 : u < .07 ? 1 : u < .15 ? .12 : u < .22 ? .85 : u < .3 ? .25 : .25 + .75 * doux((u - .3) / .25); }
+  function balance(T, k) { return Math.sin(T * .9 + k * 2.1) * .22 + Math.sin(T * .37 + k) * .08; }
+  function torche(sx, haut, cible, sol, larg, a, T) { // de la lampe (sx, haut) jusqu'au rond de lumière (cible, sol)
+    if (a <= .01) return; var w = Math.abs(cible - sx) + larg * 1.05; gl.useProgram(pLum.p); gl.uniform1f(pLum.u.uK, larg / w);
+    lumiere(7, sx - w, haut, w * 2, sol - haut, T, a, (cible - sx) / w); lumiere(5, cible - larg * 1.5, sol - larg * .36, larg * 3, larg * .72, T, a * .6);
+  }
+  function lampe(p, bal, a, T) { torche(p.bx + p.bw - p.H * .13, p.by + 2, p.cx + bal * p.H * .3, p.sol + p.H * .05, Math.min(p.W * .36, p.H * .52), a, T); }
   function anneau(cx, cy, w, h, rev, t) { if (rev <= 0 || rev >= 1) return; var r = w * .66; lumiere(2, cx - r, cy - h / 2 + h * rev - r * .11, r * 2, r * .22, t, 1); }
 
   /* ---------- La bête d'or ---------- */
@@ -346,7 +355,7 @@
     if (s.type === 'film') return;
     if (o.bete && !o.suite) { if (t < T_BETE) { dessinerBete(o, t, T); return; } if (!o.suite) { o.suite = true; dessiner(o, t - T_BETE, T); o.suite = false; return; } }
     gl.viewport(0, 0, toile.width, toile.height);
-    gl.disable(gl.BLEND); lumiere(4, 0, 0, 1920, 1080, T, 1); gl.enable(gl.BLEND);
+    gl.disable(gl.BLEND); lumiere(4, 0, 0, 1920, 1080, T, 1 - .6 * G); gl.enable(gl.BLEND);
     if (G < 1) sol(760, 320, 1 - G, T);
     if (G > 0) for (k = 0; k < o.rangs.length; k++) sol(131 + o.H * k + o.H * .62, o.H * .38, G, T);
     gl.useProgram(pOr.p); gl.bindBuffer(gl.ARRAY_BUFFER, POUD); attributs(pOr, [['aV', 4, 4, 0]]); gl.uniform1f(pOr.u.uT, T); gl.uniform1f(pOr.u.uS, toile.width / 1920); gl.drawArrays(gl.POINTS, 0, Math.floor(220 * FIN));
@@ -369,11 +378,14 @@
         var ap = lent((t - T_LASER + .5) / 1.2) * (1 - vol) * (1 - sortie), Rc = 505 * mix(.55, 1, ap);
         lumiere(5, cx - 760, 530 - 640, 1520, 1280, T, .34 * ap); lumiere(0, cx - Rc, 505 - Rc, Rc * 2, Rc * 2, T * 1.3, .34 * ap, 0); orbites(cx, 520, 610, 900, ap, T);
       }
-      socle(cx, by, r, on, T, mix(1.2, .6, rev) + foc * .5);
+      var tz = allumage(t - T_LASER - 1.1) * (1 - sortie), bz = balance(T * 1.15, 0), hb = vol >= 1 ? foc : 0;
+      socle(cx, by, r, on, T, mix(mix(1.2, .6, rev) + foc * .5, .22, tz));
+      if (vol < 1) { torche(612, -14, 690 + bz * 200, by + 14, 400, tz * (1 - vol) * .8, T); torche(1480, -14, 690 - bz * 200, by + 14, 400, tz * (1 - vol) * .9, T); }
+      if (vol > .5) lampe(p, bz, tz * (vol * 2 - 1) * (1 + hb * .4), T);
       onde(690, 900, t - T_FORME + .1, T); onde(690, 900, t - T_LASER - .9, T);
       if (vol < 1) image(p, cx, cy, W, rev, (1 - vol) * (1 - sortie), lum, null, by + 14);
       W *= 1 + foc * .22; if (vol >= 1) cy = Math.max(cy, 146 + W * p.r / 2);
-      image(p, cx, cy, W, rev, 1 - sortie, lum, null);
+      image(p, cx, cy, W, rev, 1 - sortie, lum, null, 0, [.5 + bz * 1.1, .46, .34 * tz * (1 + hb * .3)]);
       if (rev < 1) points(o.gros.b, o.gros.n, { cx: cx, cy: cy, w: W, th: th, f: Math.max(0, f), rev: rev, r: p.r, by: by, t: T, s: 6.4, al: s.promo && t < .3 ? 0 : t < .5 ? 0 : borne((t - .5) / .6, 0, 1), k: true });
       if (sortie > 0) points(p.pts.b, p.pts.n, { cx: cx, cy: cy, w: W, f: 9, r: p.r, t: T, s: 5, al: Math.sin(sortie * 3.14) * 1.1, d: sortie });
       anneau(cx, cy, W, W * p.r, rev, T);
@@ -394,10 +406,12 @@
       classe(p.e, 'vu', u > (k === o.heros ? .9 : 1.3) && sortie < .1); classe(p.e, 'phare', foy > .3);
       if (k === o.heros && o.gros || u <= 0) continue;
       var R2 = Math.min(p.W * .36, p.H * .5), rv = borne((u - 1.3) / .6, 0, 1), yy = p.cy + Math.sin(T * 1.5 + k * 1.1) * p.H * .014, w2 = (p.w || 1) * (1 + foy * .22);
-      socle(p.cx, p.sol, R2, lent(u / .5) * (1 - sortie), T + k, mix(1.15, .6, rv) + foy * .5);
+      var tk = allumage(u - 2.05) * (1 - sortie), bk = balance(T * 1.15, k);
+      socle(p.cx, p.sol, R2, lent(u / .5) * (1 - sortie), T + k, mix(mix(1.15, .6, rv) + foy * .5, .22, tk));
+      lampe(p, bk, tk * (1 + foy * .4), T);
       if (!p.tex) continue;
       yy = Math.max(yy, 146 + w2 * p.r / 2);
-      image(p, p.cx, yy, w2, rv, 1 - sortie, lum, null);
+      image(p, p.cx, yy, w2, rv, 1 - sortie, lum, null, 0, [.5 + bk * 1.1, .46, .34 * tk * (1 + foy * .3)]);
       if (rv < 1) points(p.pts.b, p.pts.n, { cx: p.cx, cy: yy, w: w2, th: p.entiere ? 0 : (1 - lent(u / 1.5)) * -5, f: u / 1.25, rev: rv, r: p.r, by: p.sol, t: T, s: 5, al: borne(u * 5, 0, 1), k: true });
       if (sortie > 0) points(p.pts.b, p.pts.n, { cx: p.cx, cy: yy, w: w2, f: 9, r: p.r, t: T, s: 5, al: Math.sin(sortie * 3.14) * 1.1, d: sortie });
       anneau(p.cx, yy, w2, w2 * p.r, rv, T);
