@@ -58,10 +58,11 @@ async function reduire(fichier) {
   try {
     img.src = url;
     try { await img.decode(); } catch (e) { throw new Error('Cette photo n’est pas lisible. Choisissez-en une autre.'); }
-    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+    reduire.petite = img.naturalWidth < 900;
     const c = el('canvas', { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) });
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+    return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9));
   } finally { URL.revokeObjectURL(url); }
 }
 function poserPhoto(v, id) { v.className = 'vignette' + (id ? ' pleine' : ''); v.style.backgroundImage = id ? `url(/photo/${id}.jpg)` : ''; return v; }
@@ -73,7 +74,7 @@ function gererPhoto(d) {
     if (!i.files[0]) return;
     b.disabled = true; $('.erreur', f).textContent = '';
     const texte = b.textContent; b.textContent = 'Envoi de la photo…';
-    try { d.photo((await api('POST', 'admin/photos', await reduire(i.files[0]))).id); }
+    try { d.photo((await api('POST', 'admin/photos', await reduire(i.files[0]))).id); if (reduire.petite) $('.erreur', f).textContent = 'Cette photo est trop petite : elle sera floue sur la télé. Prenez-la plutôt avec votre téléphone.'; }
     catch (e) { $('.erreur', f).textContent = e.message; }
     b.textContent = texte; b.disabled = false; i.value = '';
   };

@@ -220,7 +220,7 @@ const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
-const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css', '/relief.js'].map((f) => fichiers.get(f).corps)));
+const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css'].map((f) => fichiers.get(f).corps)));
 const PAGES = { '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
 
 const SECU = {
