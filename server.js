@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { promisify } = require('util');
 const { Pool } = require('pg');
 const sharp = require('sharp');
+const { detourer } = require('./decoupe');
 const { CATALOGUE, cle, consignePhoto } = require('./catalogue');
 sharp.cache(false); sharp.concurrency(1);
 const scrypt = promisify(crypto.scrypt);
@@ -70,6 +71,8 @@ alter table ${S}.produits alter column prix drop not null;
 alter table ${S}.photos add column if not exists produit_id int references ${S}.produits(id) on delete cascade;
 alter table ${S}.photos add column if not exists origine text not null default 'import';
 alter table ${S}.photos add column if not exists etat text not null default 'ok'; -- 'proposition' : à valider
+alter table ${S}.photos add column if not exists detoure bytea;
+alter table ${S}.photos add column if not exists decoupe jsonb; -- null : à examiner, {l,h,c} : fond blanc enlevé, {} : photo gardée telle quelle
 create index if not exists photos_produit on ${S}.photos(produit_id);
 update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null;
 alter table ${S}.photos enable row level security;
@@ -120,8 +123,9 @@ async function preparer() {
   secret = await lire('secret');
   await charger();
   await nettoyerPhotos();
+  await relireDecoupes();
   pret = true; panne = '';
-  remplir();
+  remplir(); decouper();
 }
 
 // Ajoute les produits du catalogue qui manquent. Sans prix, ils n'apparaissent pas sur la télévision.
@@ -149,11 +153,35 @@ async function charger() {
     q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
     q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
     lire('ecran'),
-    q(`select id,produit_id,origine,etat from ${S}.photos where produit_id is not null order by cree,id`),
+    q(`select id,produit_id,origine,etat,decoupe from ${S}.photos where produit_id is not null order by cree,id`),
     lire('ia'), lire('remplissage'),
     q(`select id,type,duree from ${S}.videos order by cree desc limit 1`)
   ]);
   cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia, remplissage: !!rem, video: vid.rows[0] || null };
+}
+
+/* ---------- Fond blanc enlevé, une photo à la fois, en arrière-plan ---------- */
+let decoupes = new Map(), decoupage = false;
+async function relireDecoupes() {
+  const r = await q(`select id,decoupe from ${S}.photos where decoupe ? 'l'`);
+  decoupes = new Map(r.rows.map((f) => [f.id, f.decoupe]));
+}
+async function decouper() {
+  if (decoupage || !pret) return;
+  decoupage = true; let faites = 0;
+  try {
+    for (;;) {
+      const r = await q(`select id,donnees from ${S}.photos f where decoupe is null and (exists (select 1 from ${S}.produits where photo_id=f.id) or exists (select 1 from ${S}.promotions where photo_id=f.id)) limit 1`);
+      if (!r.rows[0]) break;
+      let d = null;
+      try { d = await detourer(r.rows[0].donnees); } catch (e) { console.error('Détourage :', e.message); }
+      await q(`update ${S}.photos set detoure=$2,decoupe=$3 where id=$1 and decoupe is null`, [r.rows[0].id, d && d.image, JSON.stringify(d ? { l: d.largeur, h: d.hauteur, c: d.coupe } : {})]);
+      faites++;
+      await new Promise((ok) => setTimeout(ok, 300));
+    }
+    // La télé ne reçoit le résultat qu'à la fin : la page n'est pas relancée à chaque photo.
+    if (faites) { await charger(); await relireDecoupes(); }
+  } catch (e) { console.error('Détourage :', e.message); } finally { decoupage = false; }
 }
 
 // Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
@@ -172,7 +200,8 @@ const soigner = (t) => String(t || '').replace(/[A-Za-zÀ-ÿœŒ]+/g, (m) => {
 }).replace(/'/g, '’');
 const soignerDetail = (t) => /^\s*esp\.?\s*$/i.test(t || '') ? 'Espagne' : soigner(t);
 
-function vueTele(c, jour) {
+function vueTele(c, jour, coupes) {
+  const forme = (id) => { const f = id && coupes && coupes.get(id); return f ? { decoupe: f } : {}; };
   const actives = c.promotions.filter((o) => enCours(o, jour));
   const parProduit = new Map(c.produits.map((p) => [p.id, p]));
   const promoDe = new Map();
@@ -183,19 +212,19 @@ function vueTele(c, jour) {
     const p = o.produit_id && parProduit.get(o.produit_id);
     if (p && !p.visible) continue;
     if (p && !promoDe.has(p.id)) promoDe.set(p.id, o);
-    promos.push({
+    promos.push(Object.assign({
       titre: soigner(o.titre || (p ? p.nom : '')), detail: soignerDetail(o.detail || (p ? p.detail : '')), prix: o.prix,
       ancien: p ? (o.unite === p.unite && p.prix > o.prix ? p.prix : null) : o.ancien_prix,
       unite: o.unite, photo: o.photo_id || (p && p.photo_id) || null, fin: o.fin,
       illustration: illustre(o.photo_id || (p && p.photo_id))
-    });
+    }, forme(o.photo_id || (p && p.photo_id))));
   }
   const rayons = c.categories.map((k) => ({
     nom: k.nom,
     produits: c.produits.filter((p) => p.visible && p.prix != null && p.categorie_id === k.id).map((p) => {
       const o = promoDe.get(p.id);
       const ok = o && o.unite === p.unite && o.prix < p.prix;
-      return { nom: soigner(p.nom), detail: soignerDetail(p.detail), prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) };
+      return Object.assign({ nom: soigner(p.nom), detail: soignerDetail(p.detail), prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) }, forme(p.photo_id));
     })
   })).filter((k) => k.produits.length);
   return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo, video: c.video ? { id: c.video.id, duree: c.video.duree } : null };
@@ -227,7 +256,7 @@ const jour = (v) => {
 const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n <= b)) throw new Erreur(400, `La durée doit être entre ${a} et ${b} secondes.`); return n; };
 
 /* ---------- HTTP ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
 const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css'].map((f) => fichiers.get(f).corps)));
@@ -406,11 +435,16 @@ async function admin(req, res, chemin) {
     }
     return envoyer(res, 200, { id });
   }
-  const ph = /^photos\/([a-f0-9]{32})(\/principale)?$/.exec(chemin);
+  const ph = /^photos\/([a-f0-9]{32})(\/principale|\/fond)?$/.exec(chemin);
   if (ph) {
     const f = cache.photos.find((x) => x.id === ph[1]);
     if (!f) throw new Erreur(404, 'Cette photo a déjà été supprimée.');
-    if (M === 'POST' && ph[2]) {
+    if (M === 'POST' && ph[2] === '/fond') { // garder le fond d'origine, ou l'enlever de nouveau
+      const d = await json(req);
+      await q(`update ${S}.photos set detoure=null,decoupe=$2 where id=$1`, [f.id, d.garder ? '{"non":true}' : null]);
+      await relireDecoupes(); decouper();
+    }
+    else if (M === 'POST' && ph[2]) {
       await q(`update ${S}.photos set etat='ok' where id=$1`, [f.id]);
       await q(`update ${S}.produits set photo_id=$1 where id=$2`, [f.id, f.produit_id]);
     }
@@ -527,13 +561,13 @@ async function traiter(req, res) {
   if (p === '/healthz') return envoyer(res, 200, { ok: true, base: pret });
   if (p === '/' && lecture) { res.writeHead(302, { Location: '/tv' }); return res.end(); }
   if (lecture && PAGES[p]) return envoyer(res, 200, fichiers.get(PAGES[p]).corps, TYPES['.html'], { 'Cache-Control': 'no-cache' });
-  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|png|jpg)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
+  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|woff2|png|jpg)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
 
   if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
 
   if (p === '/api/tv' && lecture) {
     if (!u.searchParams.has('apercu')) { tele.vue = Date.now(); tele.ua = String(req.headers['user-agent'] || '').slice(0, 300); tele.plein = u.searchParams.get('plein') === '1'; }
-    const d = vueTele(cache, jourParis());
+    const d = vueTele(cache, jourParis(), decoupes);
     const v = empreinte(JSON.stringify(d));
     if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD });
     return envoyer(res, 200, Object.assign({ v, build: BUILD }, d));
@@ -543,6 +577,12 @@ async function traiter(req, res) {
     const r = await q(`select donnees from ${S}.photos where id=$1`, [ph[1]]);
     if (!r.rows[0]) throw new Erreur(404, 'Photo introuvable.');
     return envoyer(res, 200, r.rows[0].donnees, 'image/jpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
+  }
+  const de = /^\/photo\/([a-f0-9]{32})\.webp$/.exec(p);
+  if (de && lecture) {
+    const r = await q(`select detoure from ${S}.photos where id=$1`, [de[1]]);
+    if (!r.rows[0] || !r.rows[0].detoure) throw new Erreur(404, 'Photo introuvable.');
+    return envoyer(res, 200, r.rows[0].detoure, 'image/webp', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
   const vi = /^\/video\/([a-f0-9]{32})$/.exec(p);
   if (vi && lecture) return envoyerVideo(req, res, vi[1]);
@@ -582,7 +622,7 @@ async function lancer() {
 if (require.main === module) {
   serveur.listen(PORT, () => console.log('Affichage prêt sur le port ' + PORT));
   lancer();
-  setInterval(() => { if (pret) charger().catch((e) => console.error('Relecture :', e.message)); }, 60e3);
+  setInterval(() => { if (pret) charger().then(decouper).catch((e) => console.error('Relecture :', e.message)); }, 60e3);
   setInterval(() => { if (pret) nettoyerPhotos().catch(() => {}); }, 6 * 3600e3);
   process.on('SIGTERM', () => { serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
 }

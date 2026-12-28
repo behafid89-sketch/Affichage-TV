@@ -237,6 +237,10 @@ function ficherPhotos() {
     : p.prix == null ? 'Photo principale. Fixez un prix pour afficher ce produit sur la télévision.' : p.visible ? 'Photo principale, affichée sur la télévision.' : 'Photo principale. Ce produit est masqué sur la télévision.';
   $('#p-generer').textContent = p.photo_id ? 'Générer une nouvelle photo' : 'Générer une photo';
   $('#p-supprimer').hidden = !p.photo_id;
+  const pp = E.photos.find((x) => x.id === p.photo_id), dc = pp && pp.decoupe, bf = $('#p-fond');
+  bf.hidden = !dc || !(dc.l || dc.non);
+  bf.textContent = dc && dc.non ? 'Enlever le fond blanc sur la télé' : 'Garder le fond blanc sur la télé';
+  bf.onclick = tenter(() => agir('POST', `photos/${pp.id}/fond`, { garder: !dc.non }, dc.non ? 'Le fond sera enlevé dans une minute' : 'Fond d’origine remis'));
   const autres = E.photos.filter((x) => x.produit_id === p.id && x.id !== p.photo_id && x.etat === 'ok');
   $('#p-autres').replaceChildren(...(autres.length ? [el('h3', {}, 'Photos secondaires'), el('div', { className: 'deux' }, ...autres.map((x) => el('div', {}, image('grande', x.id),
     el('button', { onclick: tenter(() => agir('POST', `photos/${x.id}/principale`, {}, 'Photo principale changée')) }, 'Mettre en principale'),

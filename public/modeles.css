@@ -287,3 +287,27 @@
 @keyframes faisceauB { from { transform: rotate(17deg); } to { transform: rotate(-9deg); } }
 @-webkit-keyframes eclat { from { -webkit-transform: translateX(-160%) skewX(-18deg); } to { -webkit-transform: translateX(480%) skewX(-18deg); } }
 @keyframes eclat { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(480%) skewX(-18deg); } }
+
+/* Le nouveau style : tout sur ardoise noire, la viande sort du cadre d'or */
+@font-face { font-family: Abril; src: url(/abril.woff2) format("woff2"); }
+.m4 .fond, .carreau { background: #1a1213 url(/ardoise.jpg) center/cover no-repeat; }
+.photo.pose { background-image: none; }
+.photo.pose.pleine { background-size: contain; background-repeat: no-repeat; }
+.m4 .case .photo.pose { top: 5%; left: 4%; right: 4%; bottom: 20%; }
+.m4 .carreau .photo.pose { top: 7%; left: 6%; right: 6%; bottom: 7%; }
+.tirage.ardoise { background: #1a1213 url(/ardoise.jpg) center/cover no-repeat; }
+.tirage img.sort { position: absolute; max-width: none; -webkit-filter: drop-shadow(.08rem .22rem .16rem rgba(0,0,0,.75)); filter: drop-shadow(.08rem .22rem .16rem rgba(0,0,0,.75)); }
+.cine .vu .tirage.pleine .sort { -webkit-animation: sortir .9s .75s cubic-bezier(.2,1.4,.4,1) both; animation: sortir .9s .75s cubic-bezier(.2,1.4,.4,1) both; }
+@-webkit-keyframes sortir { from { -webkit-transform: scale(.72); opacity: 0; } 35% { opacity: 1; } to { -webkit-transform: none; opacity: 1; } }
+@keyframes sortir { from { transform: scale(.72); opacity: 0; } 35% { opacity: 1; } to { transform: none; opacity: 1; } }
+/* Un second filet d'or, à l'intérieur du cadre */
+.tirage.ardoise:before { content: ""; position: absolute; top: .16rem; left: .16rem; right: .16rem; bottom: .16rem; border: .02rem solid rgba(255,217,120,.55); }
+/* Les titres : des lettres pleines, comme sur une enseigne */
+.cine .ouverture h1 { font-family: Abril, Marcellus, Georgia, serif; font-size: 3.5rem; }
+.cine .legende h2, .cine .promo .legende h2 { font-family: Abril, Hanken, Arial, sans-serif; font-weight: 400; letter-spacing: 0; font-size: 1.42rem; line-height: 1.5rem; }
+.cine .legende h2.long { font-size: 1.22rem; line-height: 1.32rem; }
+.cine .promo .legende h2, .cine .promo .legende h2.long { font-size: 1rem; line-height: 1.08rem; }
+.cine .tete h1 { font-family: Abril, Marcellus, Georgia, serif; font-size: .96rem; line-height: 1.2rem; }
+/* En-tête : laque noire, lumière rouge au centre, filet d'or */
+.cine .tete { background: #0c0405 radial-gradient(ellipse at 50% 0, #c4182f 0, #7a0b1b 38%, #2a060c 72%, #0c0405 100%); }
+.cine .avance { background: linear-gradient(90deg, #d99a22, #fff3bf); }
