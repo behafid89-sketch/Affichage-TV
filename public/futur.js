@@ -429,14 +429,8 @@
     var e = el('video'); e.muted = true; e.defaultMuted = true; e.loop = true; e.preload = 'auto'; e.setAttribute('muted', ''); e.setAttribute('playsinline', '');
     var f = film = { id: v.id, duree: v.duree, e: e }; e.onerror = function () { if (film === f) { f.duree = 0; if (S && S.s.type === 'film') S.duree = 0; } }; e.src = '/video/' + v.id; $('film').appendChild(e);
   }
-  // Deux petits rayons partagent la même page, pour montrer plus de produits d'un coup
-  function regrouper(r) {
-    var f = [], pris = [], i, j; for (i = 0; i < r.length; i++) { if (pris[i]) continue; var a = { nom: r[i].nom, produits: r[i].produits };
-      if (a.produits.length < 12) for (j = i + 1; j < r.length; j++) if (!pris[j] && r[j].produits.length < 12 && a.produits.length + r[j].produits.length <= MAX && a.produits.length + r[j].produits.length > 11) { a = { nom: a.nom + ' & ' + r[j].nom, produits: a.produits.concat(r[j].produits) }; pris[j] = true; break; }
-      f.push(a); } return f;
-  }
   function construire(d) {
-    var r = regrouper(d.rayons), i, j, k = 0; donnees = d; liste = []; preparerFilm(d.video);
+    var r = d.rayons, i, j, k = 0; donnees = d; liste = []; preparerFilm(d.video);
     if (r.length && d.video) liste.push({ type: 'film', cle: 'film' });
     if (r.length) liste.push({ type: 'accueil', cle: 'accueil' });
     for (i = 0; i < r.length; i++) {
