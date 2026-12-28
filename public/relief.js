@@ -4,7 +4,7 @@ function Relief() {
   'use strict';
   var c = document.createElement('canvas'), gl = null, textures = {}, cartes = {}, ordre = [];
   try { gl = c.getContext('webgl', { alpha: false, antialias: false }) || c.getContext('experimental-webgl', { alpha: false, antialias: false }); } catch (e) {}
-  if (!gl) return null;
+  if (!gl) return { dessiner: sansCarte, fixe: true };
   var VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
   var FS = [
     'precision highp float;varying vec2 v;uniform sampler2D img,rel;uniform vec2 cadre,cam;uniform float zoom;uniform vec2 lum;',
@@ -38,7 +38,7 @@ function Relief() {
   try {
     p = gl.createProgram(); gl.attachShader(p, compiler(gl.VERTEX_SHADER, VS)); gl.attachShader(p, compiler(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('programme');
-  } catch (e) { if (window.console) console.log('Relief : ' + e.message); return null; }
+  } catch (e) { if (window.console) console.log('Relief : ' + e.message); return { dessiner: sansCarte, fixe: true }; }
   gl.useProgram(p);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); var A = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(A); gl.vertexAttribPointer(A, 2, gl.FLOAT, false, 0, 0);
@@ -120,4 +120,24 @@ function Relief() {
     cible.getContext('2d').drawImage(c, 0, 0); return true;
   }
   return { dessiner: dessiner };
+
+  // Sans carte graphique : le même éclairage calculé une fois, sans rotation
+  function sansCarte(id, img, cible) {
+    var w = cible.width, h = cible.height, x = cible.getContext('2d'), m = cartes[id] || (cartes[id] = carte(img)), z = 1.05 * Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    var lw = img.naturalWidth * z, lh = img.naturalHeight * z, gx = (w - lw) / 2, gy = (h - lh) / 2, k = document.createElement('canvas'), y, a, b, i, n = w * h;
+    k.width = w; k.height = h; y = k.getContext('2d'); y.drawImage(m, gx, gy, lw, lh); var r = y.getImageData(0, 0, w, h).data;
+    x.drawImage(img, gx, gy, lw, lh); var im = x.getImageData(0, 0, w, h), o = im.data, L = new Float32Array(n), e = Math.max(4, Math.round(w * .018)), f = Math.max(1, Math.round(w * .0028));
+    for (i = 0; i < n; i++) L[i] = (o[i * 4] * .3 + o[i * 4 + 1] * .5 + o[i * 4 + 2] * .2) / 255;
+    for (b = 0; b < h; b++) for (a = 0; a < w; a++) {
+      i = b * w + a; var d = r[i * 4] / 255, fond = r[i * 4 + 1] / 255, g = Math.max(0, a - e), dr = Math.min(w - 1, a + e), ht = Math.max(0, b - e), bs = Math.min(h - 1, b + e);
+      var nx = -(r[(b * w + dr) * 4] - r[(b * w + g) * 4]) / 255 * 1.7 - (L[b * w + Math.min(w - 1, a + f)] - L[b * w + Math.max(0, a - f)]) * 1.5;
+      var ny = -(r[(bs * w + a) * 4] - r[(ht * w + a) * 4]) / 255 * 1.7 - (L[Math.min(h - 1, b + f) * w + a] - L[Math.max(0, b - f) * w + a]) * 1.5;
+      var q = 1 / Math.sqrt(nx * nx + ny * ny + 1), dif = Math.max(0, (nx * -.43 + ny * -.5 + .75) * q), spec = Math.pow(Math.max(0, (nx * -.23 + ny * -.27 + .935) * q), 42);
+      var s = Math.max(0, Math.min(1, (d - .25) / .35)), devant = s * s * (3 - 2 * s) * (1 - fond), ecl = .1 + .9 * (.62 + .62 * dif), px = (a / w - .52) * 1.25, py = (b / h - .46) * 1.4, ray = Math.max(0, Math.min(1, (Math.sqrt(px * px + py * py) - .05) / .8)); ray = ray * ray * (3 - 2 * ray);
+      var om = r[(Math.max(0, b - Math.round(h * .05)) * w + Math.max(0, a - Math.round(w * .035))) * 4] / 255 - d, sombre = 1 - .6 * Math.max(0, Math.min(1, om / .45)), part = Math.max(devant, (1 - fond) * .35);
+      var A = [.62 + (.05 - .62) * ray, .045 + (.004 - .045) * ray, .085 + (.01 - .085) * ray], B = [1, .93, .86], c0;
+      for (c0 = 0; c0 < 3; c0++) { var v = o[i * 4 + c0]; o[i * 4 + c0] = v * (1 + (A[c0] - 1) * fond) * sombre * (1 - part) + (v * ecl + B[c0] * spec * 87 * devant) * part; }
+    }
+    x.putImageData(im, 0, 0); return true;
+  }
 }

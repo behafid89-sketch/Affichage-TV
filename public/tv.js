@@ -389,7 +389,7 @@
     verifier();
   }
   if (MODELE === '4' && window.requestAnimationFrame) {
-    var sc = el('script'), parti = false, partir = function () { if (parti) return; parti = true; try { relief = window.Relief ? window.Relief() : null; } catch (e) {} if (relief) requestAnimationFrame(boucleRelief); demarrer(); };
+    var sc = el('script'), parti = false, partir = function () { if (parti) return; parti = true; try { relief = window.Relief ? window.Relief() : null; } catch (e) {} if (relief && relief.fixe) lente = true; else if (relief) requestAnimationFrame(boucleRelief); demarrer(); };
     sc.onload = sc.onerror = partir; setTimeout(partir, 6000); sc.src = '/relief.js'; document.body.appendChild(sc);
   } else demarrer();
   if ('serviceWorker' in navigator) try { navigator.serviceWorker.register('/tv-sw.js', { scope: '/tv' }).then(null, function () {}); } catch (e) {}
