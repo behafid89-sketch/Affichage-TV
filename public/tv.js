@@ -66,15 +66,35 @@
   function ecrire(e, t) { vider(e); if (t) e.appendChild(document.createTextNode(t)); }
 
   /* --- Mise en scène : un rayon, une offre, le rayon suivant... --- */
-  // Six produits par page au plus, sans laisser un produit tout seul : 7 donne 4 + 3, 9 donne 6 + 3.
-  function decouper(n) { return n <= 6 ? [n] : n === 7 ? [4, 3] : n === 8 ? [4, 4] : [6].concat(decouper(n - 6)); }
+  // Le maximum de photos : jusqu'à 15 par page. Au-delà, des pages équilibrées (16 donne 8 + 8).
+  var PLEIN = 15;
+  function decouper(n) {
+    var pages = Math.ceil(n / PLEIN), t = [], i;
+    for (i = pages; i > 0; i--) { t.push(Math.ceil(n / i)); n -= Math.ceil(n / i); }
+    return t;
+  }
+  // Les rayons qui se suivent partagent une page s'ils y tiennent : « Volaille et abats ».
+  function regrouper(rayons) {
+    var g = [], i, d;
+    for (i = 0; i < rayons.length; i++) {
+      d = g[g.length - 1];
+      if (d && d.produits.length + rayons[i].produits.length <= PLEIN) { d.noms.push(rayons[i].nom); d.produits = d.produits.concat(rayons[i].produits); }
+      else g.push({ noms: [rayons[i].nom], produits: rayons[i].produits });
+    }
+    for (i = 0; i < g.length; i++) {
+      var n = g[i].noms, t = n[0];
+      for (var j = 1; j < n.length; j++) t += (j === n.length - 1 ? ' et ' : ', ') + n[j].charAt(0).toLowerCase() + n[j].slice(1);
+      g[i].nom = t;
+    }
+    return g;
+  }
   function construire(d) {
-    var avant = scenes[nScene], i, j, k = 0;
+    var avant = scenes[nScene], rayons = regrouper(d.rayons), i, j, k = 0;
     clearTimeout(minuterie);
     donnees = d; scenes = [];
-    for (i = 0; i < d.rayons.length; i++) {
-      var l = d.rayons[i].produits, tailles = decouper(l.length), nb = tailles.length, debut = 0;
-      for (j = 0; j < nb; j++) { scenes.push({ cle: d.rayons[i].nom + j, titre: d.rayons[i].nom, page: j, pages: nb, produits: l.slice(debut, debut + tailles[j]) }); debut += tailles[j]; }
+    for (i = 0; i < rayons.length; i++) {
+      var l = rayons[i].produits, tailles = decouper(l.length), nb = tailles.length, debut = 0;
+      for (j = 0; j < nb; j++) { scenes.push({ cle: rayons[i].nom + j, titre: rayons[i].nom, page: j, pages: nb, produits: l.slice(debut, debut + tailles[j]) }); debut += tailles[j]; }
       if (d.promos.length) scenes.push({ cle: 'promo' + k % d.promos.length, promo: d.promos[k++ % d.promos.length] });
     }
     while (k < d.promos.length) scenes.push({ cle: 'promo' + k, promo: d.promos[k++] });
@@ -90,8 +110,8 @@
     var t = el('div', 'nom'); t.appendChild(el('h2', nom.length > 16 ? 'long' : '', nom)); return t;
   }
   function pageRayon(s) {
-    var n = s.produits.length, p = el('div', 'rayon nb' + n), i, ia = false;
-    p.appendChild(el('h1', '', s.titre));
+    var n = s.produits.length, p = el('div', 'rayon nb' + n + (n > 12 ? ' dense col5' : n === 9 ? ' dense col3' : n > 8 ? ' dense col4' : n > 6 ? ' dense col4 deux' : '')), i, ia = false;
+    p.appendChild(el('h1', s.titre.length > 18 ? 'long' : '', s.titre));
     if (s.pages > 1) {
       var pts = el('div', 'reperes');
       for (i = 0; i < s.pages; i++) pts.appendChild(el('i', i === s.page ? 'ici' : ''));
@@ -127,7 +147,8 @@
     vider(plans[devant]); plans[devant].appendChild(page.noeud);
     classe(plans[devant], 'vu', true); classe(avant, 'vu', false);
     $('mention').style.display = page.ia ? 'block' : 'none';
-    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : donnees.duree_page) * 1000);
+    // La durée réglée vaut pour 6 produits ; une page plus remplie reste plus longtemps.
+    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
     // Charge les photos de la page suivante pendant que celle-ci est affichée.
     var n = scenes[(nScene + 1) % scenes.length], l = n.promo ? [n.promo] : n.produits;
     for (var i = 0; i < l.length; i++) charger(l[i].photo);

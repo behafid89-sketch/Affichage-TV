@@ -52,6 +52,30 @@ s { text-decoration: line-through; }
 .nb2 .nom h2, .nb1 .nom h2 { font-size: .7rem; line-height: .82rem; }
 .nb2 .nom p, .nb1 .nom p { font-size: .36rem; line-height: .42rem; }
 
+/* Page pleine : de 7 à 15 produits, sur deux ou trois lignes */
+.rayon h1.long { font-size: .8rem; line-height: 1.34rem; }
+.dense .grille { top: 1.5rem; }
+.dense .produit { height: 2.67rem; }
+.dense .cadre { top: .06rem; left: .11rem; right: .13rem; bottom: .17rem; border-width: .05rem; }
+.col5 .produit { width: 20%; }
+.col4 .grille { left: 50%; right: auto; width: 17.2rem; margin-left: -8.6rem; }
+.col4 .produit { width: 25%; }
+.col3 .grille { left: 50%; right: auto; width: 14.4rem; margin-left: -7.2rem; }
+.deux .produit { height: 3.5rem; margin-top: .25rem; }
+.dense .nom { padding: .02rem .14rem .04rem .1rem; }
+.dense .nom h2 { font-size: .36rem; line-height: .44rem; }
+.dense .nom h2.long { font-size: .32rem; line-height: .4rem; }
+.col5 .nom h2 { font-size: .34rem; line-height: .42rem; }
+.col5 .nom h2.long { font-size: .29rem; line-height: .38rem; }
+.dense .nom p { font-size: .2rem; line-height: .24rem; }
+.dense .etiquette { right: .05rem; bottom: .05rem; height: .78rem; padding: 0 .12rem 0 .02rem; border-width: .025rem; border-left: 0; }
+.dense .etiquette:before { left: -.276rem; width: .552rem; height: .552rem; margin-top: -.276rem; border-width: .025rem; }
+.dense .etiquette:after { left: -.22rem; width: .08rem; height: .08rem; margin-top: -.04rem; }
+.dense .entier { font-size: .78rem; line-height: .73rem; }
+.dense .sup { margin: .06rem 0 0 .04rem; }
+.dense .cents { font-size: .36rem; line-height: .37rem; }
+.dense .par { font-size: .19rem; line-height: .22rem; }
+
 /* La promotion et le produit seul : étiquette géante */
 .offre .etiquette, .nb1 .etiquette { height: 2.5rem; padding: 0 .4rem 0 .15rem; border-width: .06rem; border-left: 0; }
 .offre .etiquette:before, .nb1 .etiquette:before { left: -.884rem; width: 1.768rem; height: 1.768rem; margin-top: -.884rem; border-width: .06rem; }
@@ -81,5 +105,5 @@ s { text-decoration: line-through; }
 #attente img { width: 11rem; margin-top: 3rem; }
 #attente p { font-size: .42rem; }
 .pret #attente { display: none; }
-#aide-plein { display: none; position: absolute; z-index: 4; left: 7.1rem; top: 1.05rem; width: 5.6rem; padding: .14rem 0; background: #ecd2a0; color: #2b170c; font-size: .26rem; text-align: center; }
+#aide-plein { display: none; position: absolute; z-index: 4; left: 50%; bottom: .04rem; margin-left: -2.8rem; width: 5.6rem; padding: .1rem 0; background: #ecd2a0; color: #2b170c; font-size: .26rem; text-align: center; }
 #coupure { display: none; position: absolute; z-index: 5; left: .1rem; top: .1rem; width: .16rem; height: .16rem; border-radius: 50%; background: #ff8a00; }
