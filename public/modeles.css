@@ -186,3 +186,12 @@
 .cine .promo .legende p { font-size: .36rem; line-height: .45rem; }
 .cine .promo .legende .entier { font-size: 2.7rem; line-height: 2.5rem; } .cine .promo .legende .sup { margin-top: .3rem; } .cine .promo .legende .cents { font-size: 1.15rem; line-height: 1.15rem; } .cine .promo .legende .par { font-size: .5rem; line-height: .6rem; }
 .cine .eclaire .fond:before { opacity: .2; }
+
+/* Le feu, derrière les textes et les photos */
+.feu { position: absolute; left: 0; bottom: 0; width: 100%; height: 75%; }
+.cine .plein .feu { height: 62%; }
+.cine .legende h2, .cine .legende .par, .cine .legende p { text-shadow: 0 .03rem .12rem #000, 0 0 .3rem #000, 0 0 .06rem #000; }
+.cine .legende:before { content: ""; position: absolute; z-index: -1; left: -.6rem; right: -.9rem; top: -.8rem; bottom: -1.3rem; background: radial-gradient(ellipse at 42% 50%, rgba(8,2,3,.86) 0, rgba(8,2,3,.7) 45%, rgba(8,2,3,0) 72%); }
+.etincelles { -webkit-transition: opacity .5s; transition: opacity .5s; opacity: 0; }
+.spectacle .etincelles { opacity: 1; }
+.m4.avec-message .feu { bottom: .6rem; }

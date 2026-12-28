@@ -227,7 +227,7 @@
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
     var rideau = el('div', 'rideau'); p.appendChild(rideau);
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
-    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); classe(scene, 'spectacle', k < ecrans.length - 1); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); }
     function passer(k) {
       classe(rideau, 'joue', false); void rideau.offsetWidth; classe(rideau, 'joue', true);
       plusTard(function () { montrer(k); }, 520);
@@ -253,8 +253,56 @@
     if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }
     c.appendChild(prixNu(o));
     if (o.fin) c.appendChild(el('p', '', 'Jusqu’au ' + dateFr(o.fin)));
-    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true);
+    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); if (feu) feu.mettre(e, .55);
     return { noeud: p, ia: o.illustration };
+  }
+  // Le feu : calculé point par point en petit puis agrandi, sans carte graphique, pour marcher sur toutes les télés
+  var feu = null;
+  function allumer() {
+    var c = el('canvas', 'feu'), W = 320, H = 135, x, im, o, N = 512, bruit = new Float32Array(N * N), pal = new Uint8Array(1024), i, j, k, temps = 0, avant = 0, cout = 0, tours = 0, force = 0;
+    if (!window.requestAnimationFrame) return;
+    function taille() { c.width = W; c.height = H; x = c.getContext('2d'); im = x.createImageData(W, H); o = im.data; }
+    taille();
+    // Bruit doux qui se répète sans raccord
+    for (k = 0; k < 4; k++) {
+      var g = 8 << k, pas = N / g, amp = [.5, .27, .15, .08][k], v = [];
+      for (i = 0; i < g * g; i++) v.push(Math.random());
+      for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+        var a = i / pas, b = j / pas, a0 = Math.floor(a), b0 = Math.floor(b), fa = a - a0, fb = b - b0, a1 = (a0 + 1) % g, b1 = (b0 + 1) % g;
+        fa = fa * fa * (3 - 2 * fa); fb = fb * fb * (3 - 2 * fb);
+        bruit[j * N + i] += amp * ((v[b0 * g + a0] * (1 - fa) + v[b0 * g + a1] * fa) * (1 - fb) + (v[b1 * g + a0] * (1 - fa) + v[b1 * g + a1] * fa) * fb);
+      }
+    }
+    // Du rouge sombre au jaune clair
+    for (i = 0; i < 256; i++) {
+      var q = i / 255;
+      pal[i * 4] = 255 * Math.min(1, .45 + q * 1.5); pal[i * 4 + 1] = 255 * Math.max(0, Math.min(.95, (q - .22) * 1.35)); pal[i * 4 + 2] = 255 * Math.max(0, Math.min(.72, (q - .82) * 2.2)); pal[i * 4 + 3] = 255 * Math.min(1, q * 2.1);
+    }
+    feu = { dans: null, hauteur: 1, mettre: function (e, h) { feu.dans = e; feu.hauteur = h; if (e) e.insertBefore(c, e.firstChild); } };
+    function peindre() {
+      var M = N - 1, y, z, p = 0, t = temps, l = 1024 / W, ta = t * 235, tb = t * 390, tw = t * 95;
+      for (y = 0; y < H; y++) {
+        var h = 1 - y / H, bas = h * 1.18 / feu.hauteur, yy = y * l;
+        for (z = 0; z < W; z++, p += 4) {
+          var xx = z * l, tordu = (bruit[(((yy * .8 + tw) & M) * N) + ((xx * .8) & M)] - .5) * 120 * (h + .12);
+          var langue = bruit[((t * 34) & M) * N + ((xx * .5 + 121) & M)];
+          var f = bruit[((yy * .42 + ta) & M) * N + ((xx + tordu) & M)] * .62 + bruit[((yy * .85 + tb) & M) * N + ((xx * 1.9 + 187 - tordu) & M)] * .38;
+          var q = ((f - .32) * 2.1 + (langue - .5) * 1.1 + .32 - bas * 1.25) * force;
+          if (h < .1) q += (.1 - h) * 1.6 * force;
+          if (q <= 0) { o[p + 3] = 0; continue; }
+          var n = (q >= 1 ? 255 : (q * 255) | 0) * 4;
+          o[p] = pal[n]; o[p + 1] = pal[n + 1]; o[p + 2] = pal[n + 2]; o[p + 3] = pal[n + 3];
+        }
+      }
+      x.putImageData(im, 0, 0);
+    }
+    (function brule(t) {
+      requestAnimationFrame(brule);
+      if (!t || !feu.dans || t - avant < 38) return;
+      var d = Math.min(.1, (t - avant) / 1000); avant = t; temps += d; force = Math.min(1, force + d * 1.4);
+      var deb = new Date().getTime(); peindre(); cout += new Date().getTime() - deb;
+      if (++tours === 40) { if (cout / tours > 22 && W > 160) { W = W / 2; H = Math.round(H / 2); taille(); } tours = cout = 0; }
+    })();
   }
   // Étincelles d'or ; elles s'arrêtent d'elles-mêmes si la télé est trop lente.
   function etincelles() {
@@ -280,6 +328,7 @@
       for (var i = 0; i < l.length; i++) {
         var q = l[i]; q.y -= q.v * s; q.p += s * 2; q.x += Math.sin(q.p) * 14 * s;
         if (q.y < -10) naitre(q);
+        if (feu && feu.hauteur < 1 && q.x > W * .41 && q.y > H * .08 && q.y < H * .91) continue; // jamais devant la photo
         x.globalAlpha = Math.max(0, Math.min(1, q.y / H * 1.5)) * (.45 + .55 * Math.abs(Math.sin(q.p * 1.7)));
         x.drawImage(g, q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
       }
@@ -369,7 +418,7 @@
     try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
   }
 
-  if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) etincelles(); }
+  if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) { etincelles(); allumer(); } }
   taille();
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });
