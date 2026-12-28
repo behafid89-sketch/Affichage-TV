@@ -158,6 +158,18 @@
     for (var i = 1; i < 4; i++) p.appendChild(el('div', 'faisceau f' + i));
     return p;
   }
+  // Le présentoir : le morceau posé sur un plateau noir cerclé d'or
+  function photoSocle(x) {
+    var id = cle(x), b = el('div', 'vitrine'), f = el('div', 'socle'), i = el('img');
+    f.appendChild(el('div', 'halo')); f.appendChild(el('div', 'pied')); f.appendChild(el('div', 'plateau')); f.appendChild(el('div', 'ombre-sol'));
+    charger(id, function () {
+      var o = photos[id].image, rem = parseFloat(racine.style.fontSize) || 100, k = Math.min(9.4 * rem / o.naturalWidth, 6.7 * rem / o.naturalHeight, 1.7);
+      var w = o.naturalWidth * k / rem, h = o.naturalHeight * k / rem;
+      i.style.width = w + 'rem'; i.style.height = h + 'rem'; i.style.left = (10.4 - w) / 2 + 'rem'; i.style.top = 7.35 - h + 'rem';
+      i.src = '/photo/' + id; classe(f, 'pleine', true);
+    });
+    f.appendChild(i); b.appendChild(f); return b;
+  }
   function photoNette(x) {
     var id = cle(x), b = el('div', 'vitrine'), f = el('div', 'tirage'), i = el('img'), LV = 10.4, HV = 8.5, sort = x.decoupe && !x.decoupe.c;
     charger(id, function () {
@@ -235,7 +247,11 @@
     var v = [], i;
     for (i = 0; i < l.length; i++) if (l[i].photo) v.push(l[i]);
     v.sort(function (a, b) { return (b.ancien ? 1 : 0) - (a.ancien ? 1 : 0) || nette(b) - nette(a) || b.prix - a.prix; });
-    return v.slice(0, 3);
+    v = v.slice(0, 3);
+    // Le présentoir est en deuxième : on y met de préférence un morceau sans fond
+    function libre(x) { return x && x.decoupe && !x.decoupe.c; }
+    if (v.length > 1 && !libre(v[1])) { i = libre(v[2]) ? 2 : libre(v[0]) ? 0 : 1; var x = v[1]; v[1] = v[i]; v[i] = x; }
+    return v;
   }
   function dureeTableau(s) { return Math.max(9000, donnees.duree_page * 1000 * Math.max(1, s.produits.length / 6) + 3600); }
   function dureeCinema(s) { return (OUVERTURE + VEDETTE * vedettes(s.produits).length + dureeTableau(s)) / 1000; }
@@ -306,7 +322,7 @@
     o.appendChild(el('div', 'ombre')); var ho = el('h1', '', s.titre); ho.style.fontSize = Math.min(3.5, 17 / (s.titre.length * .52)) + 'rem'; o.appendChild(ho); o.appendChild(el('div', 'trait')); var ha = el('img', 'halal'); ha.src = '/halal.png'; o.appendChild(ha);
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
-      e.appendChild(projecteurs()); e.appendChild(photoNette(v[i])); e.appendChild(el('div', 'ombre'));
+      e.appendChild(projecteurs()); e.appendChild(i % 2 && v[i].decoupe && !v[i].decoupe.c ? photoSocle(v[i]) : photoNette(v[i])); e.appendChild(el('div', 'ombre'));
       c.appendChild(el('h2', v[i].nom.length > 13 ? 'long' : '', v[i].nom)); c.appendChild(el('div', 'trait'));
       if (v[i].ancien) c.appendChild(el('p', '', 'au lieu de ' + euros(v[i].ancien))); else if (v[i].detail) c.appendChild(el('p', '', v[i].detail));
       c.appendChild(prixNu(v[i])); e.appendChild(c);
@@ -321,7 +337,7 @@
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
     
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
-    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) { feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); feu.miroir = ecrans[k].className.indexOf('pair') >= 0; } classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
     function passer(k) {
       plan.push(trancher(lame, function () { montrer(k); }));
     }
@@ -346,7 +362,7 @@
     if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }
     c.appendChild(prixNu(o));
     if (o.fin) c.appendChild(el('p', '', 'Jusqu’au ' + dateFr(o.fin)));
-    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); classe(scene, 'debut', false); if (feu) feu.mettre(e, .55);
+    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); classe(scene, 'debut', false); if (feu) { feu.mettre(e, .55); feu.miroir = false; }
     return { noeud: p, ia: o.illustration };
   }
   // Le feu : calculé point par point en petit puis agrandi, sans carte graphique, pour marcher sur toutes les télés
@@ -421,7 +437,7 @@
       for (var i = 0; i < l.length; i++) {
         var q = l[i]; q.y -= q.v * s; q.p += s * 2; q.x += Math.sin(q.p) * 14 * s;
         if (q.y < -10) naitre(q);
-        if (feu && feu.hauteur < 1 && q.x > W * .41 && q.y > H * .08 && q.y < H * .91) continue; // jamais devant la photo
+        if (feu && feu.hauteur < 1 && (feu.miroir ? q.x < W * .59 : q.x > W * .41) && q.y > H * .08 && q.y < H * .91) continue; // jamais devant la photo
         x.globalAlpha = Math.max(0, Math.min(1, q.y / H * 1.5)) * (.45 + .55 * Math.abs(Math.sin(q.p * 1.7)));
         x.drawImage(g, q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
       }

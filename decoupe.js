@@ -4,7 +4,7 @@
 const sharp = require('sharp');
 
 const SEUIL_NET = 0.42;
-const VERSION = 3; // à augmenter quand le détourage change : les photos sont refaites
+const VERSION = 4; // à augmenter quand le détourage change : les photos sont refaites
 
 async function detourer(jpeg) {
   const { data: d, info } = await sharp(jpeg).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
@@ -93,8 +93,8 @@ async function detourer(jpeg) {
       for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !vu[j] && fond[j] === type) { vu[j] = 1; pile[n++] = j; }
     }
     if (!type) {
-      let gris = 0; for (k = 0; k < n; k++) if (sat[pile[k]] < 26) gris++;
-      if (n < petit || (n < N * 0.05 && gris > n * 0.8)) for (k = 0; k < n; k++) fond[pile[k]] = 1; else groupes.push(n); }
+      let gris = 0, bord = false; for (k = 0; k < n; k++) { const i = pile[k], x = i % W; if (sat[i] < 26) gris++; if (x < 2 || x > W - 3 || i < 2 * W || i >= N - 2 * W) bord = true; }
+      if (n < petit || (n < N * 0.05 && gris > n * 0.8) || (bord && n < N * 0.2 && gris > n * 0.75)) for (k = 0; k < n; k++) fond[pile[k]] = 1; else groupes.push(n); }
   }
   const sujet = groupes.reduce((a, b) => a + b, 0) / N;
   if (sujet < 0.08 || sujet > 0.9) return null;

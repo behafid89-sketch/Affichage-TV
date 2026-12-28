@@ -311,3 +311,33 @@
 /* En-tête : laque noire, lumière rouge au centre, filet d'or */
 .cine .tete { background: #0c0405 radial-gradient(ellipse at 50% 0, #c4182f 0, #7a0b1b 38%, #2a060c 72%, #0c0405 100%); }
 .cine .avance { background: linear-gradient(90deg, #d99a22, #fff3bf); }
+
+/* Un produit sur deux : la viande à gauche, le prix à droite, sur un présentoir rond */
+.cine .plein.pair { background: #16040a radial-gradient(ellipse at 31% 44%, #d9233f 0, #97102a 32%, #470714 62%, #16040a 100%); }
+.cine .pair .vitrine { left: .7rem; top: 1.35rem; }
+.cine .pair .legende { left: 11.7rem; width: 7rem; }
+.socle { position: absolute; top: 0; left: 0; width: 10.4rem; height: 8.5rem; opacity: 0; }
+.socle.pleine { opacity: 1; }
+.socle img { position: absolute; max-width: none; -webkit-filter: drop-shadow(0 .1rem .1rem rgba(0,0,0,.6)); filter: drop-shadow(0 .1rem .1rem rgba(0,0,0,.6)); }
+.socle .halo { position: absolute; left: -.6rem; right: -.6rem; top: -.9rem; bottom: .3rem; background: radial-gradient(ellipse at 50% 50%, rgba(255,206,110,.62) 0, rgba(255,150,60,.25) 38%, rgba(255,120,40,0) 68%); }
+.socle .pied, .socle .plateau { position: absolute; left: .3rem; right: .3rem; height: 2.3rem; border-radius: 50%; }
+.socle .pied { top: 6.1rem; background: linear-gradient(90deg, #6d4310, #ffe39a 28%, #a8701f 52%, #ffd978 76%, #6d4310); box-shadow: 0 .3rem .5rem rgba(0,0,0,.75); }
+.socle .plateau { top: 5.75rem; background: #1a1012 radial-gradient(ellipse at 50% 35%, #6a5250 0, #2c1d1f 48%, #120a0c 100%); border: .06rem solid #ffd978; box-sizing: border-box; box-shadow: inset 0 0 0 .1rem #1a0f11, inset 0 0 0 .125rem rgba(255,217,120,.6); }
+.socle .ombre-sol { position: absolute; left: 1.5rem; right: 1.5rem; top: 6.55rem; height: 1.1rem; background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.85) 0, rgba(0,0,0,.5) 45%, rgba(0,0,0,0) 70%); }
+.cine .vu .socle .plateau, .cine .vu .socle .pied { -webkit-animation: monter .8s .1s cubic-bezier(.2,1,.3,1) both; animation: monter .8s .1s cubic-bezier(.2,1,.3,1) both; }
+.cine .vu .socle.pleine img { -webkit-animation: tomber .7s .55s cubic-bezier(.3,1.35,.5,1) both; animation: tomber .7s .55s cubic-bezier(.3,1.35,.5,1) both; }
+.cine .vu .socle .ombre-sol { -webkit-animation: fil .3s .85s both; animation: fil .3s .85s both; }
+@-webkit-keyframes monter { from { -webkit-transform: translateY(5rem); opacity: 0; } to { -webkit-transform: none; opacity: 1; } }
+@keyframes monter { from { transform: translateY(5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@-webkit-keyframes tomber { from { -webkit-transform: translateY(-9rem); } to { -webkit-transform: none; } }
+@keyframes tomber { from { transform: translateY(-9rem); } to { transform: none; } }
+/* Page des prix : le morceau éclairé sort de sa case */
+.cine .case .photo.pose { -webkit-transition: -webkit-transform .45s cubic-bezier(.2,1.5,.4,1); transition: transform .45s cubic-bezier(.2,1.5,.4,1); }
+.cine .eclaire .phare .fond { overflow: visible; }
+.cine .eclaire .phare .fond .photo:not(.pose) { overflow: hidden; }
+.cine .eclaire .phare .photo.pose { -webkit-transform: scale(1.22) translateY(-3%); transform: scale(1.22) translateY(-3%); }
+.cine .phare .fond .photo.pose:after { display: none; }
+.cine .case .prix { -webkit-transform-origin: 0 100%; transform-origin: 0 100%; -webkit-transition: -webkit-transform .4s cubic-bezier(.2,1.6,.4,1); transition: transform .4s cubic-bezier(.2,1.6,.4,1); }
+/* Les photos à décor clair sont assombries sur les bords */
+.cine .tableau .photo.pleine:not(.pose):before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at 50% 42%, rgba(18,6,8,0) 34%, rgba(18,6,8,.45) 66%, rgba(18,6,8,.88) 100%); }
+.cine .pair .legende:before { left: -2.6rem; right: -1.6rem; background: radial-gradient(ellipse at 52% 52%, rgba(22,3,8,.9) 0, rgba(22,3,8,.66) 40%, rgba(22,3,8,0) 70%); }
