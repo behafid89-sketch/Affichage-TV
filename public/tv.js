@@ -66,30 +66,15 @@
   function ecrire(e, t) { vider(e); if (t) e.appendChild(document.createTextNode(t)); }
 
   /* --- Mise en scène : un rayon, une offre, le rayon suivant... --- */
-  // Le maximum de photos : jusqu'à 15 par page. Au-delà, des pages équilibrées (16 donne 8 + 8).
+  // Chaque rayon a sa page, avec le maximum de photos : jusqu'à 15. Au-delà, des pages équilibrées (16 donne 8 + 8).
   var PLEIN = 15;
   function decouper(n) {
     var pages = Math.ceil(n / PLEIN), t = [], i;
     for (i = pages; i > 0; i--) { t.push(Math.ceil(n / i)); n -= Math.ceil(n / i); }
     return t;
   }
-  // Les rayons qui se suivent partagent une page s'ils y tiennent : « Volaille et abats ».
-  function regrouper(rayons) {
-    var g = [], i, d;
-    for (i = 0; i < rayons.length; i++) {
-      d = g[g.length - 1];
-      if (d && d.produits.length + rayons[i].produits.length <= PLEIN) { d.noms.push(rayons[i].nom); d.produits = d.produits.concat(rayons[i].produits); }
-      else g.push({ noms: [rayons[i].nom], produits: rayons[i].produits });
-    }
-    for (i = 0; i < g.length; i++) {
-      var n = g[i].noms, t = n[0];
-      for (var j = 1; j < n.length; j++) t += (j === n.length - 1 ? ' et ' : ', ') + n[j].charAt(0).toLowerCase() + n[j].slice(1);
-      g[i].nom = t;
-    }
-    return g;
-  }
   function construire(d) {
-    var avant = scenes[nScene], rayons = regrouper(d.rayons), i, j, k = 0;
+    var avant = scenes[nScene], rayons = d.rayons, i, j, k = 0;
     clearTimeout(minuterie);
     donnees = d; scenes = [];
     for (i = 0; i < rayons.length; i++) {
