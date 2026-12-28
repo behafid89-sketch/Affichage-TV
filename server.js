@@ -191,6 +191,11 @@ const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - i
 
 /* ---------- Données envoyées à la télévision ---------- */
 const jourParis = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+// L'heure de Paris, pour l'horloge de l'écran : celle de la télé peut être fausse.
+function heureParis(d = new Date()) {
+  const p = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(d)) p[x.type] = +x.value;
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
 const enCours = (o, j) => o.active && (!o.debut || o.debut <= j) && (!o.fin || o.fin >= j);
 
 // Accents et œ remis à l'écran ; ce qui est saisi dans l'admin n'est pas modifié.
@@ -569,8 +574,8 @@ async function traiter(req, res) {
     if (!u.searchParams.has('apercu')) { tele.vue = Date.now(); tele.ua = String(req.headers['user-agent'] || '').slice(0, 300); tele.plein = u.searchParams.get('plein') === '1'; }
     const d = vueTele(cache, jourParis(), decoupes);
     const v = empreinte(JSON.stringify(d));
-    if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD });
-    return envoyer(res, 200, Object.assign({ v, build: BUILD }, d));
+    if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD, heure: heureParis() });
+    return envoyer(res, 200, Object.assign({ v, build: BUILD, heure: heureParis() }, d));
   }
   const ph = /^\/photo\/([a-f0-9]{32})\.jpg$/.exec(p);
   if (ph && lecture) {
@@ -626,4 +631,4 @@ if (require.main === module) {
   setInterval(() => { if (pret) nettoyerPhotos().catch(() => {}); }, 6 * 3600e3);
   process.on('SIGTERM', () => { serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
 }
-module.exports = { lireAdresse, vueTele, centimes, chiffrer, dechiffrer };
+module.exports = { heureParis, lireAdresse, vueTele, centimes, chiffrer, dechiffrer };

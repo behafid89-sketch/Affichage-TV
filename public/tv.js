@@ -38,10 +38,19 @@
     if (p.image) return;
     (function lancer() {
       var i = p.image = new Image();
-      i.onload = function () { p.pret = true; var l = p.suites; p.suites = []; for (var n = 0; n < l.length; n++) l[n](); };
+      i.onload = function () { p.pret = true; p.claire = bordClair(i); var l = p.suites; p.suites = []; for (var n = 0; n < l.length; n++) l[n](); };
       i.onerror = function () { if (++p.essais < 500) setTimeout(lancer, Math.min(60000, 3000 * p.essais)); };
       i.src = '/photo/' + id;
     })();
+  }
+  // Les bords de la photo sont-ils clairs ? (décor blanc : on adoucit un peu les coins)
+  function bordClair(i) {
+    try {
+      var c = document.createElement('canvas'), x, d, k, t = 0; c.width = 8; c.height = 6; x = c.getContext('2d');
+      x.fillRect(0, 0, 8, 6); x.drawImage(i, 0, 0, 8, 6); d = x.getImageData(0, 0, 8, 1).data;
+      for (k = 0; k < 32; k += 4) t += d[k] + d[k + 1] + d[k + 2];
+      return t / 24 > 150;
+    } catch (e) { return false; }
   }
   // Cadre de photo : un dessin à la craie tant que la photo n'est pas là.
   function cadre(x) {
@@ -147,7 +156,7 @@
       if (c.indexOf('h') >= 0) f.style.top = 0;
       if (c.indexOf('g') >= 0 && c.indexOf('d') >= 0) f.style.backgroundSize = '100% auto';
     }
-    if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + ')'; classe(f, 'pleine', true); });
+    if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + ')'; classe(f, 'claire', photos[id].claire); classe(f, 'pleine', true); });
     return f;
   }
   function cote(x, a, b) { var c = x.decoupe.c; return c.indexOf(a) >= 0 && c.indexOf(b) < 0 ? '0%' : c.indexOf(b) >= 0 && c.indexOf(a) < 0 ? '100%' : '50%'; }
@@ -328,7 +337,7 @@
       c.appendChild(prixNu(v[i])); e.appendChild(c);
     }
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
-    var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre));
+    var tete = el('div', 'tete'); var ht = el('h1', '', s.titre); if (s.titre.length > 9) ht.style.fontSize = '.82rem'; tete.appendChild(ht);
     // Le rayon qui vient ensuite, et la barre d'or qui avance
     for (i = 0; i < donnees.rayons.length; i++) if (donnees.rayons[i].nom === s.titre) break;
     if (donnees.rayons.length > 1 && s.titre.length <= 12) tete.appendChild(el('div', 'suite', 'À suivre : ' + donnees.rayons[(i + 1) % donnees.rayons.length].nom));
@@ -475,6 +484,17 @@
     if (MODELE === 4) minuterie = trancher(lame, jouer); else jouer();
   }
 
+  /* --- La date et l'heure de Paris, données par le site ; sans Internet, l'horloge de la télé prend le relais --- */
+  var decalage = null, affichee = '';
+  function horloge() {
+    var n = new Date(), d = decalage === null ? new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes())) : new Date(n.getTime() + decalage);
+    var jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], h = $('horloge');
+    var t = ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+    var j = jours[d.getUTCDay()] + ' ' + dateFr(d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate());
+    if (t + j === affichee) return;
+    affichee = t + j; ecrire(h.getElementsByTagName('b')[0], t); ecrire(h.getElementsByTagName('span')[0], j);
+  }
+
   /* --- Mémoire de secours --- */
   function garder(t) { try { localStorage.setItem('affichage', t); } catch (e) {} }
   function reprendre() { try { return JSON.parse(localStorage.getItem('affichage')); } catch (e) { return null; } }
@@ -501,6 +521,7 @@
       var d = null;
       if (x.status === 200) try { d = JSON.parse(x.responseText); } catch (e) {}
       if (!d || !d.v) return terminer(false);
+      if (d.heure) { decalage = d.heure - new Date().getTime(); horloge(); }
       try {
         if (d.rayons && (!donnees || d.v !== donnees.v)) { construire(d); garder(x.responseText); }
       } finally { terminer(true); }
@@ -530,7 +551,7 @@
   }
 
   if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) { lame = couteau(); scene.appendChild(lame); etincelles(); allumer(); } }
-  taille();
+  taille(); horloge(); setInterval(horloge, 1000);
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });
   document.addEventListener('visibilitychange', function () { resterAllume(); if (!document.hidden) verifier(); });

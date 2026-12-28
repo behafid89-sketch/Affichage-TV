@@ -4,9 +4,23 @@
 const sharp = require('sharp');
 
 const SEUIL_NET = 0.42;
-const VERSION = 4; // à augmenter quand le détourage change : les photos sont refaites
+const VERSION = 5; // à augmenter quand le détourage change : les photos sont refaites
 
+// Plusieurs réglages sont essayés ; on garde le contour le plus propre. Aucun n'est propre : la photo reste entière.
+const SEUIL_CONTOUR = 0.22;
 async function detourer(jpeg) {
+  let mieux = null;
+  for (const marge of [17, 24, 31]) {
+    const r = await essayer(jpeg, marge);
+    if (!r) return null;
+    if (r.coupe === 'p') return r;
+    if (r.net) return r.pale < 0.6 ? r : null;
+    if (!mieux || r.pale < mieux.pale) mieux = r;
+  }
+  return mieux.pale <= SEUIL_CONTOUR ? mieux : null;
+}
+
+async function essayer(jpeg, marge) {
   const { data: d, info } = await sharp(jpeg).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, N = W * H;
   if (W < 200 || H < 150) return null;
@@ -67,7 +81,7 @@ async function detourer(jpeg) {
   for (let e = 0; !net && e < portee && front.length; e++) {
     const suite = [];
     for (const i of front) for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W]) // jamais vers le bas : l'ombre est au pied, pas sur le dessus
-      if (j >= 0 && j < N && !fond[j] && min[j] > 90 && sat[j] < 17 + teinte * 2 && Math.abs(min[j] - min[i]) < 9) { fond[j] = 1; suite.push(j); }
+      if (j >= 0 && j < N && !fond[j] && min[j] > 90 && sat[j] < marge + teinte * 2 && Math.abs(min[j] - min[i]) < 9) { fond[j] = 1; suite.push(j); }
     front = suite;
   }
   // Part de fond dans un carré autour de chaque point
@@ -99,6 +113,14 @@ async function detourer(jpeg) {
   const sujet = groupes.reduce((a, b) => a + b, 0) / N;
   if (sujet < 0.08 || sujet > 0.9) return null;
 
+  // Contour pâle : soit un reste de fond, soit une chair claire entamée. Dans les deux cas la découpe se voit.
+  let contour = 0, pales = 0;
+  for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) {
+    const i = y * W + x; if (fond[i]) continue;
+    for (const pas of [1, -1, W, -W]) if (fond[i + pas]) { const k = i - pas * 3; if (!fond[k]) { contour++; if (min[k] > blanc - 75 && sat[k] < 42) pales++; } }
+  }
+  const pale = contour ? pales / contour : 1;
+
   // Transparence : bord adouci sur 2 points, et on retire le blanc mélangé au contour
   let a = new Float32Array(N), t = new Float32Array(N);
   for (let i = 0; i < N; i++) a[i] = fond[i] ? 0 : 1;
@@ -126,6 +148,6 @@ async function detourer(jpeg) {
     .extract({ left: g, top: h, width: dr - g + 1, height: ba - h + 1 }).webp({ quality: 90, alphaQuality: 95, effort: 3 }).toBuffer();
   // « coupe » : le morceau touche le bord de la photo, il ne peut pas sortir du cadre de ce côté
   const m = 3;
-  return { image, largeur: dr - g + 1, hauteur: ba - h + 1, coupe: (g < m ? 'g' : '') + (dr > W - 1 - m ? 'd' : '') + (h < m ? 'h' : '') + (ba > H - 1 - m ? 'b' : '') };
+  return { image, pale, net, largeur: dr - g + 1, hauteur: ba - h + 1, coupe: (g < m ? 'g' : '') + (dr > W - 1 - m ? 'd' : '') + (h < m ? 'h' : '') + (ba > H - 1 - m ? 'b' : '') };
 }
 module.exports = { detourer, VERSION };
