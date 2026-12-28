@@ -231,7 +231,7 @@ function ficherPhotos() {
     el('div', { className: 'actions' }, el('button', { onclick: tenter(() => agir('DELETE', 'photos/' + x.id, null, 'Photo refusée')) }, 'Refuser'),
       el('button', { className: 'fort', onclick: tenter(async () => { await agir('POST', `photos/${x.id}/principale`, {}, 'Photo acceptée'); suivante(); }) }, 'Accepter')))));
   $('#p-fiche > .grande').replaceWith(image('grande', p.photo_id)); $('#p-fiche > .grande').hidden = !p.photo_id; $('#p-etat').hidden = !p.photo_id;
-  $('#p-etat').textContent = !p.photo_id ? 'Pas encore de photo : la porte bleue reste fermée sur la télévision.'
+  $('#p-etat').textContent = !p.photo_id ? 'Pas encore de photo : un dessin à la craie est affiché à la place.'
     : p.prix == null ? 'Photo principale. Fixez un prix pour afficher ce produit sur la télévision.' : p.visible ? 'Photo principale, affichée sur la télévision.' : 'Photo principale. Ce produit est masqué sur la télévision.';
   $('#p-generer').textContent = p.photo_id ? 'Générer une nouvelle photo' : 'Générer une photo';
   $('#p-supprimer').hidden = !p.photo_id;

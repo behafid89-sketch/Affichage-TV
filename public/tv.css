@@ -1,81 +1,101 @@
 /* Écrit pour les anciens navigateurs de télévision : ni grid, ni flexbox, ni variables CSS.
    1rem = 100 px sur un écran 1920 x 1080 (calculé dans tv.js).
-   Hammamet : chaux #fdfbf5, bleu #0f4687, bleu profond #0b2f5c, or #d9a53c, grenat #9b1230 */
+   Bois et ardoise : ardoise #2a2e30, craie #f6f2ea, kraft #ecd2a0, brun #2b170c, or #e2b654, rouge #b3122a */
 @font-face { font-family: Marcellus; src: url(/marcellus.ttf); }
 @font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #fdfbf5; }
-body { font-family: Hanken, Arial, sans-serif; color: #0b2f5c; cursor: none; }
-#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #fdfbf5; }
-h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1008; }
+body { font-family: Hanken, Arial, sans-serif; color: #f6f2ea; cursor: none; }
+h1, h2 { margin: 0; font-family: Marcellus, Georgia, serif; font-weight: 400; }
+p { margin: 0; }
 s { text-decoration: line-through; }
+#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #3a2213 url(/bois.jpg) center/cover; }
+#ardoise { position: absolute; top: .42rem; left: .42rem; right: .42rem; bottom: .42rem; background: #2a2e30 url(/ardoise.jpg) center/cover; border: .05rem solid #150b05; box-shadow: 0 0 0 .03rem #9a6a3c, 0 0 .3rem .06rem rgba(0,0,0,.75), inset 0 0 .5rem rgba(0,0,0,.7); }
+#logo { position: absolute; z-index: 3; left: .85rem; top: .68rem; width: 5.9rem; height: 1.245rem; }
 
-.zellige { position: absolute; left: 0; right: 0; height: .6rem; z-index: 3; background: url(/zellige.png) 50% 0/.6rem .6rem repeat-x; }
-.haut { top: 0; border-bottom: .05rem solid #d9a53c; }
-.bas-ecran { bottom: 0; border-top: .05rem solid #d9a53c; }
-#logo { position: absolute; z-index: 3; left: .62rem; top: .9rem; width: 6.1rem; height: 1.287rem; }
-
-.plan { position: absolute; top: .65rem; left: 0; right: 0; bottom: .65rem; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; background: #fdfbf5; }
+.plan { position: absolute; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; }
 .plan.vu { opacity: 1; }
-
-/* Le nom du rayon, sur une plaque de rue émaillée */
-.plaque { position: absolute; right: .62rem; top: .2rem; padding: .07rem; background: #0f4687; border-radius: .16rem; }
-.plaque span { display: block; min-width: 3rem; padding: .1rem .5rem .16rem; border: .04rem solid #fff; border-radius: .11rem; color: #fff; text-align: center; font: 400 .84rem/1.1 Marcellus, Georgia, serif; white-space: nowrap; }
-.reperes { position: absolute; left: 0; right: 0; bottom: .1rem; text-align: center; font-size: 0; }
-.reperes i { display: inline-block; width: .16rem; height: .16rem; margin: 0 .1rem; background: #c3d0e0; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
-.reperes i.ici { background: #d9a53c; }
+.rayon h1 { position: absolute; right: .42rem; top: .2rem; font-size: 1.12rem; line-height: 1.2; white-space: nowrap; }
+.reperes { position: absolute; left: 0; right: 0; bottom: .13rem; text-align: center; font-size: 0; }
+.reperes i { display: inline-block; width: .13rem; height: .13rem; margin: 0 .09rem; border-radius: 50%; background: #6b7174; }
+.reperes i.ici { background: #ecd2a0; }
 .avec-message .reperes { display: none; }
 
-.rayon { text-align: center; font-size: 0; }
-.produit { position: relative; display: inline-block; vertical-align: top; width: 4.5rem; margin-top: 1.88rem; }
-.arche { position: relative; margin: 0 auto; width: 4.2rem; height: 4rem; overflow: hidden; }
-.arche .photo { position: absolute; top: 5%; left: 10%; right: 10%; bottom: 0; background: #0f4687 url(/porte.jpg) center/cover no-repeat; }
-.arche .cadre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url(/arche.png) 0 0/100% 100% no-repeat; }
-.produit h2 { margin: .16rem 0 0; font-size: .56rem; line-height: .7rem; white-space: nowrap; }
-.produit h2.long { font-size: .46rem; }
-.produit h2.tres-long { font-size: .37rem; }
-.prix { display: inline-block; font: 900 1.45rem/1 Hanken, Arial, sans-serif; letter-spacing: -.045em; color: #9b1230; white-space: nowrap; }
-.sup { display: inline-block; position: relative; width: .95em; height: 1em; margin-left: .06em; vertical-align: top; text-align: left; letter-spacing: -.02em; }
-.sup .euro { position: absolute; top: .1em; left: 0; font-size: .46em; line-height: 1; }
-.sup .cents { position: absolute; top: .1em; left: .62em; font-size: .46em; line-height: 1; }
-.unite { font-size: .3rem; line-height: .36rem; color: #44628a; }
-.en-promo .prix { font-size: 1.2rem; margin: .08rem 0 .13rem; padding: .04rem .1rem .05rem .2rem; background: #d9a53c; color: #5c0618; }
-.en-promo .unite { color: #0b2f5c; }
-/* Moins de produits : des arches plus grandes */
-.nb1 .produit, .nb2 .produit, .nb3 .produit { width: 5.9rem; margin-top: 1.8rem; }
-.nb1 .arche, .nb2 .arche, .nb3 .arche { width: 4.6rem; height: 4.38rem; }
-.nb1 .produit h2, .nb2 .produit h2, .nb3 .produit h2 { font-size: .6rem; }
-.nb1 .produit h2.tres-long, .nb2 .produit h2.tres-long, .nb3 .produit h2.tres-long { font-size: .48rem; }
-.nb2 .produit { width: 7.6rem; }
-/* Un seul produit : grande arche et très gros prix */
-.nb1 .produit { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; margin: 0; padding: 3.1rem 0 0 8.6rem; }
-.nb1 .arche { position: absolute; left: .9rem; top: 1.75rem; width: 7.5rem; height: 7.14rem; }
-.nb1 .produit h2, .nb1 .produit h2.long, .nb1 .produit h2.tres-long { font-size: 1.06rem; line-height: 1.2; white-space: normal; padding: 0 .4rem; }
-.nb1 .prix { margin-top: .3rem; font-size: 3rem; }
-.nb1 .en-promo .prix { font-size: 2.6rem; }
-.nb1 .unite { margin-top: .16rem; font-size: .5rem; line-height: 1.2; }
+/* Six produits par page, trois par ligne */
+.grille { position: absolute; top: 1.62rem; left: .22rem; right: .22rem; bottom: .2rem; text-align: center; font-size: 0; }
+.produit { position: relative; display: inline-block; vertical-align: top; width: 33.33%; height: 3.98rem; text-align: left; }
+.cadre { position: absolute; top: .08rem; left: .2rem; right: .2rem; bottom: .98rem; border: .08rem solid #f6f2ea; background: #1b1e20; box-shadow: 0 .06rem .16rem rgba(0,0,0,.6); }
+.photo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url(/craie.png) center/auto 74% no-repeat; opacity: .8; }
+.photo.pleine { background-size: cover; opacity: 1; }
+.nom { position: absolute; left: .22rem; bottom: .06rem; width: 2.75rem; height: .84rem; }
+.nom h2 { position: absolute; left: 0; right: -.2rem; bottom: .12rem; font-size: .5rem; line-height: .58rem; }
+.nom h2.long { bottom: 0; right: -.12rem; font-size: .39rem; line-height: .42rem; }
+.nom h2.moyen { right: -.2rem; bottom: .14rem; font-size: .415rem; white-space: nowrap; }
+.nom p { position: absolute; left: 0; bottom: -.04rem; font-size: .25rem; line-height: .3rem; white-space: nowrap; color: #cfd3d3; }
+.avec-detail h2, .avec-detail h2.moyen { bottom: .24rem; }
+.avec-detail h2.long { bottom: .25rem; font-size: .32rem; line-height: .33rem; }
 
-/* L'offre : grande arche à gauche, panneau bleu à droite */
-.offre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
-.offre .arche { position: absolute; left: .62rem; top: 1.75rem; width: 7.9rem; height: 7.52rem; }
-.avec-message .offre .arche { width: 7.3rem; height: 6.95rem; left: .9rem; }
-.offre .texte { position: absolute; left: 9.1rem; top: 0; right: 0; bottom: 0; background: #0b2f5c; color: #fff; text-align: center; border-left: .05rem solid #d9a53c; }
-.offre .titre { margin-top: .75rem; font-size: .44rem; line-height: 1.2; color: #f0cc78; }
-.offre h2 { margin: .25rem .5rem 0; font-size: 1.14rem; line-height: 1.15; }
-.offre h2.long { font-size: .88rem; }
-.offre p { margin: .22rem .8rem 0; font-size: .4rem; line-height: 1.3; color: #d5e0ee; }
-.offre .bas { position: absolute; left: 0; right: 0; bottom: .75rem; }
-.avec-message .offre .bas { bottom: 1.2rem; }
-.offre .prix { font-size: 3.1rem; color: #f7cf6c; }
-.offre .tarif s { display: block; margin: 0 0 .1rem; font-size: .7rem; color: #d5e0ee; }
-.offre .unite { margin-top: .1rem; font-size: .42rem; line-height: 1.2; color: #fff; }
+/* L'étiquette en carton, pointe à gauche avec son œillet */
+.etiquette { position: absolute; right: .1rem; bottom: .08rem; height: 1.12rem; padding: 0 .2rem 0 .16rem; background: #ecd2a0; color: #2b170c; white-space: nowrap; font-size: 0; box-shadow: 0 .05rem .1rem rgba(0,0,0,.45); }
+.etiquette:before { content: ""; position: absolute; right: 100%; top: 0; width: 0; height: 0; border: .56rem solid transparent; border-left-width: 0; border-right: .42rem solid #ecd2a0; }
+.etiquette:after { content: ""; position: absolute; left: -.13rem; top: .5rem; width: .12rem; height: .12rem; border-radius: 50%; background: #2a2e30; }
+.entier { display: inline-block; vertical-align: top; font-size: 1.1rem; line-height: 1.12rem; font-weight: 900; letter-spacing: -.05em; }
+.sup { display: inline-block; vertical-align: top; margin: .13rem 0 0 .1rem; }
+.cents { display: block; font-size: .52rem; line-height: .52rem; font-weight: 900; letter-spacing: -.03em; }
+.par { display: block; font-size: .25rem; line-height: .32rem; font-weight: 600; }
+.en-promo .etiquette { background: #b3122a; color: #fff; }
+.en-promo .etiquette:before { border-right-color: #b3122a; }
+.nom p.avant { font-size: .28rem; color: #f0cf8a; }
 
-#message { display: none; position: absolute; z-index: 3; left: 0; right: 0; bottom: .65rem; height: .62rem; line-height: .6rem; padding: 0 .5rem; background: #0f4687; color: #fff; text-align: center; font-size: .36rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Moins de produits : photos plus grandes */
+.nb4 .produit { width: 50%; }
+.nb4 .cadre { right: 3.45rem; bottom: .12rem; }
+.nb4 .nom { left: auto; right: .1rem; width: 3.2rem; bottom: 1.7rem; height: 1.6rem; }
+.nb4 .nom h2.long { font-size: .46rem; line-height: .5rem; }
+.nb4 .nom h2 { bottom: .3rem; }
+.nb4 .nom h2.moyen { font-size: .46rem; }
+.nb4 .etiquette { bottom: .2rem; right: .2rem; }
+.nb3 .produit, .nb2 .produit, .nb1 .produit { height: 6.9rem; margin-top: .45rem; }
+.nb3 .cadre, .nb2 .cadre { bottom: 1.35rem; }
+.nb3 .nom, .nb2 .nom { bottom: .25rem; height: .95rem; }
+.nb3 .avec-detail h2.long { font-size: .36rem; line-height: .38rem; }
+.nb3 .etiquette { bottom: .4rem; }
+.nb2 .produit { width: 50%; }
+.nb2 .nom { width: 4.9rem; }
+.nb2 .nom h2, .nb2 .nom h2.moyen, .nb2 .nom h2.long { font-size: .54rem; line-height: .6rem; bottom: .32rem; white-space: nowrap; }
+.nb2 .etiquette { bottom: .4rem; }
+.nb1 .produit { width: 100%; }
+.nb1 .cadre { right: 7.4rem; bottom: 0; }
+.nb1 .nom { left: auto; right: .2rem; bottom: 3.6rem; width: 6.6rem; height: 2.4rem; }
+.nb1 .nom h2, .nb1 .nom h2.moyen, .nb1 .nom h2.long { font-size: 1.05rem; line-height: 1.15rem; bottom: .5rem; white-space: normal; }
+.nb1 .nom p { font-size: .4rem; line-height: .45rem; }
+
+/* La promotion et le produit seul : étiquette géante */
+.offre .etiquette, .nb1 .etiquette { height: 2.5rem; padding: 0 .4rem 0 .3rem; }
+.offre .etiquette:before, .nb1 .etiquette:before { border-width: 1.25rem .9rem 1.25rem 0; }
+.offre .etiquette:after, .nb1 .etiquette:after { left: -.3rem; top: 1.13rem; width: .24rem; height: .24rem; }
+.offre .entier, .nb1 .entier { font-size: 2.6rem; line-height: 2.5rem; }
+.offre .sup, .nb1 .sup { margin: .32rem 0 0 .2rem; }
+.offre .cents, .nb1 .cents { font-size: 1.15rem; line-height: 1.15rem; }
+.offre .par, .nb1 .par { font-size: .46rem; line-height: .6rem; }
+.nb1 .etiquette { right: .7rem; bottom: .9rem; }
+.offre > .cadre { left: .42rem; top: 1.7rem; bottom: .45rem; right: 8.15rem; }
+.offre .texte { position: absolute; right: .35rem; top: .5rem; bottom: .45rem; width: 7.3rem; text-align: center; }
+.ruban { display: inline-block; padding: .1rem .6rem .14rem; background: #b3122a; color: #fff; font-size: .6rem; line-height: 1.2; font-weight: 700; }
+.offre h2 { margin-top: .4rem; font-size: 1.1rem; line-height: 1.15; }
+.offre h2.long { font-size: .84rem; }
+.offre .texte p { margin-top: .2rem; font-size: .38rem; line-height: 1.3; color: #d9dcdb; }
+.offre .bas { position: absolute; left: 0; right: 0; bottom: 0; padding-left: .8rem; }
+.offre .bas .etiquette { position: relative; display: inline-block; right: auto; bottom: auto; }
+.offre .avant { margin-bottom: .2rem; font-size: .5rem; line-height: 1.2; color: #f0cf8a; }
+.offre .fin { height: .42rem; margin-top: .2rem; font-size: .34rem; line-height: .42rem; color: #d9dcdb; }
+
+/* Le message : une plaque de laiton au bas du cadre */
+#message { display: none; position: absolute; z-index: 3; left: 50%; bottom: .06rem; width: 11rem; height: .52rem; margin-left: -5.5rem; line-height: .5rem; background: #d9ae55; background: linear-gradient(#f0d28a, #c08f35); border: .01rem solid #6e4d14; color: #2b170c; text-align: center; font-size: .33rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avec-message #message { display: block; }
-#mention { display: none; position: absolute; z-index: 3; right: .3rem; bottom: .7rem; font-size: .2rem; color: #44628a; }
-.avec-message #mention { bottom: 1.3rem; }
-#attente { position: absolute; z-index: 2; top: .65rem; left: 0; right: 0; bottom: .65rem; background: #fdfbf5; text-align: center; }
-#attente img { width: 11rem; margin-top: 2.9rem; }
+#mention { display: none; position: absolute; z-index: 3; right: .7rem; bottom: .5rem; font-size: .18rem; color: #b9bebe; }
+#attente { position: absolute; z-index: 2; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; background: #2a2e30 url(/ardoise.jpg) center/cover; text-align: center; }
+#attente img { width: 11rem; margin-top: 3rem; }
 #attente p { font-size: .42rem; }
 .pret #attente { display: none; }
-#aide-plein { display: none; position: absolute; z-index: 4; left: 7.1rem; top: 1.15rem; width: 6.4rem; padding: .16rem 0; background: #d9a53c; color: #0b2f5c; font-size: .29rem; text-align: center; }
+#aide-plein { display: none; position: absolute; z-index: 4; left: 7.1rem; top: 1.05rem; width: 5.6rem; padding: .14rem 0; background: #ecd2a0; color: #2b170c; font-size: .26rem; text-align: center; }
 #coupure { display: none; position: absolute; z-index: 5; left: .1rem; top: .1rem; width: .16rem; height: .16rem; border-radius: 50%; background: #ff8a00; }

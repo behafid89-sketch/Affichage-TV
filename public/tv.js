@@ -40,21 +40,22 @@
       i.src = '/photo/' + id + '.jpg';
     })();
   }
-  // Une arche : la porte bleue reste fermée tant que la photo n'est pas là.
-  function arche(id) {
-    var a = el('div', 'arche'), f = el('div', 'photo');
-    a.appendChild(f); a.appendChild(el('div', 'cadre'));
-    if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + '.jpg)'; });
-    return a;
+  // Cadre de photo : un dessin à la craie tant que la photo n'est pas là.
+  function cadre(id) {
+    var c = el('div', 'cadre'), f = el('div', 'photo');
+    c.appendChild(f);
+    if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + '.jpg)'; classe(f, 'pleine', true); });
+    return c;
   }
 
   /* --- Textes --- */
   function euros(c) { return Math.floor(c / 100) + ',' + ('0' + c % 100).slice(-2) + ' €'; }
-  // Grand prix à la française : 28€90
-  function prix(c) {
-    var d = el('div', 'prix', String(Math.floor(c / 100))), s = el('span', 'sup');
-    s.appendChild(el('span', 'euro', '€')); s.appendChild(el('span', 'cents', ('0' + c % 100).slice(-2)));
-    d.appendChild(s); return d;
+  // L'étiquette de prix : 28 en grand, €90 et l'unité empilés à côté
+  function etiquette(c, unite) {
+    var e = el('div', 'etiquette'), s = el('span', 'sup');
+    e.appendChild(el('span', 'entier', String(Math.floor(c / 100))));
+    s.appendChild(el('span', 'cents', '€' + ('0' + c % 100).slice(-2))); s.appendChild(el('span', 'par', texteUnite(unite)));
+    e.appendChild(s); return e;
   }
   function texteUnite(u) { return u === 'kg' ? 'le kilo' : u === 'pièce' ? 'la pièce' : u === 'lot' ? 'le lot' : u === 'barquette' ? 'la barquette' : 'les ' + u; }
   function dateFr(s) {
@@ -65,13 +66,15 @@
   function ecrire(e, t) { vider(e); if (t) e.appendChild(document.createTextNode(t)); }
 
   /* --- Mise en scène : un rayon, une offre, le rayon suivant... --- */
+  // Six produits par page au plus, sans laisser un produit tout seul : 7 donne 4 + 3, 9 donne 6 + 3.
+  function decouper(n) { return n <= 6 ? [n] : n === 7 ? [4, 3] : n === 8 ? [4, 4] : [6].concat(decouper(n - 6)); }
   function construire(d) {
-    var avant = scenes[nScene], i, j, k = 0, max = 4;
+    var avant = scenes[nScene], i, j, k = 0;
     clearTimeout(minuterie);
     donnees = d; scenes = [];
     for (i = 0; i < d.rayons.length; i++) {
-      var l = d.rayons[i].produits, nb = Math.ceil(l.length / max);
-      for (j = 0; j < nb; j++) scenes.push({ cle: d.rayons[i].nom + j, titre: d.rayons[i].nom, page: j, pages: nb, produits: l.slice(Math.round(j * l.length / nb), Math.round((j + 1) * l.length / nb)) });
+      var l = d.rayons[i].produits, tailles = decouper(l.length), nb = tailles.length, debut = 0;
+      for (j = 0; j < nb; j++) { scenes.push({ cle: d.rayons[i].nom + j, titre: d.rayons[i].nom, page: j, pages: nb, produits: l.slice(debut, debut + tailles[j]) }); debut += tailles[j]; }
       if (d.promos.length) scenes.push({ cle: 'promo' + k % d.promos.length, promo: d.promos[k++ % d.promos.length] });
     }
     while (k < d.promos.length) scenes.push({ cle: 'promo' + k, promo: d.promos[k++] });
@@ -82,41 +85,38 @@
     if (avant) for (i = 0; i < scenes.length; i++) if (scenes[i].cle === avant.cle) { nScene = i; break; }
     jouer();
   }
-  function tarif(p, barre) {
-    var t = el('div', 'tarif');
-    if (barre && p.ancien) t.appendChild(el('s', '', euros(p.ancien)));
-    t.appendChild(prix(p.prix));
-    return t;
-  }
   function pageRayon(s) {
     var n = s.produits.length, p = el('div', 'rayon nb' + n), i, ia = false;
-    var q = el('div', 'plaque'); q.appendChild(el('span', '', s.titre)); p.appendChild(q);
+    p.appendChild(el('h1', '', s.titre));
     if (s.pages > 1) {
       var pts = el('div', 'reperes');
       for (i = 0; i < s.pages; i++) pts.appendChild(el('i', i === s.page ? 'ici' : ''));
       p.appendChild(pts);
     }
+    var g = el('div', 'grille');
     for (i = 0; i < n; i++) {
-      var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : ''));
+      var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), t = el('div', 'nom' + (x.ancien || x.detail ? ' avec-detail' : ''));
       if (x.illustration) ia = true;
-      c.appendChild(arche(x.photo));
-      c.appendChild(el('h2', x.nom.length > 20 ? 'tres-long' : x.nom.length > 14 ? 'long' : '', x.nom));
-      c.appendChild(tarif(x));
-      var u = el('div', 'unite', texteUnite(x.unite) + (x.ancien ? ' au lieu de ' : x.detail ? ', ' + x.detail : ''));
-      if (x.ancien) u.appendChild(el('s', '', euros(x.ancien)));
-      c.appendChild(u);
-      p.appendChild(c);
+      c.appendChild(cadre(x.photo));
+      t.appendChild(el('h2', x.nom.length > 15 ? 'long' : x.nom.length > 11 ? 'moyen' : '', x.nom));
+      if (x.ancien) { var a = el('p', 'avant', 'au lieu de '); a.appendChild(el('s', '', euros(x.ancien))); t.appendChild(a); }
+      else if (x.detail) t.appendChild(el('p', '', x.detail));
+      c.appendChild(t); c.appendChild(etiquette(x.prix, x.unite));
+      g.appendChild(c);
     }
+    p.appendChild(g);
     return { noeud: p, ia: ia };
   }
   function pagePromo(o) {
     var p = el('div', 'offre'), t = el('div', 'texte');
-    p.appendChild(arche(o.photo));
-    t.appendChild(el('div', 'titre', 'L’offre du moment'));
-    t.appendChild(el('h2', o.titre.length > 18 ? 'long' : '', o.titre));
+    p.appendChild(cadre(o.photo));
+    t.appendChild(el('div', 'ruban', 'Promotion'));
+    t.appendChild(el('h2', o.titre.length > 16 ? 'long' : '', o.titre));
     if (o.detail) t.appendChild(el('p', '', o.detail));
-    var b = el('div', 'bas'); b.appendChild(tarif(o, true));
-    b.appendChild(el('div', 'unite', texteUnite(o.unite) + (o.fin ? ', jusqu’au ' + dateFr(o.fin) : '')));
+    var b = el('div', 'bas');
+    if (o.ancien) { var a = el('div', 'avant', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); b.appendChild(a); }
+    b.appendChild(etiquette(o.prix, o.unite));
+    if (o.fin) b.appendChild(el('div', 'fin', 'Jusqu’au ' + dateFr(o.fin)));
     t.appendChild(b); p.appendChild(t);
     return { noeud: p, ia: o.illustration };
   }
