@@ -1,43 +1,43 @@
 /* Écrit pour les anciens navigateurs de télévision : ni grid, ni flexbox, ni variables CSS.
    1rem = 100 px sur un écran 1920 x 1080 (calculé dans tv.js).
-   Bois et ardoise : ardoise #2a2e30, craie #f6f2ea, kraft #ecd2a0, brun #2b170c, or #e2b654, rouge #b3122a */
+   Noir, rouge et or : noir #0b0708, rouge laque #a50f22, rouge vif #ff3040, or #e0b04a */
 @font-face { font-family: Marcellus; src: url(/marcellus.ttf); }
 @font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1008; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0708; }
 body { font-family: Hanken, Arial, sans-serif; color: #f6f2ea; cursor: none; }
 h1, h2 { margin: 0; font-family: Marcellus, Georgia, serif; font-weight: 400; }
 p { margin: 0; }
 s { text-decoration: line-through; }
-#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #8a5a36 url(/bois-clair.jpg) center/cover; }
-#ardoise { position: absolute; top: .42rem; left: .42rem; right: .42rem; bottom: .42rem; background: #666e72 url(/ardoise-fine.jpg) center/cover; border: .05rem solid #150b05; box-shadow: 0 0 0 .03rem #9a6a3c, 0 0 .2rem .03rem rgba(0,0,0,.5), inset 0 0 .3rem rgba(0,0,0,.35); }
+#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #8a0d1c linear-gradient(135deg, #b8142b, #7d0a19 30%, #a81023 55%, #5f0712); }
+#ardoise { position: absolute; top: .42rem; left: .42rem; right: .42rem; bottom: .42rem; background: #0b0708 url(/noir.jpg) center/cover; border: .03rem solid #f0c865; box-shadow: 0 0 0 .05rem #2a0509, 0 0 0 .07rem #c99a45; }
 #ardoise:after { content: ""; position: absolute; top: .09rem; left: .09rem; right: .09rem; bottom: .09rem; border: .015rem solid #c99a45; }
 #logo { position: absolute; z-index: 3; left: .85rem; top: .68rem; width: 5.9rem; height: 1.245rem; -webkit-filter: brightness(1.25); filter: brightness(1.25); }
 
 .plan { position: absolute; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; }
 .plan.vu { opacity: 1; }
-.rayon h1 { position: absolute; right: .42rem; top: .2rem; font-size: 1.12rem; line-height: 1.2; white-space: nowrap; }
+.rayon h1 { position: absolute; right: .42rem; top: .2rem; font-size: 1.12rem; line-height: 1.2; white-space: nowrap; color: #f3cd6b; background: linear-gradient(#fff3bf 22%, #f6cf62 48%, #d99a22 62%, #ffe38c 82%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .reperes { position: absolute; right: .42rem; top: 1.32rem; font-size: 0; }
-.reperes i { display: inline-block; width: .13rem; height: .13rem; margin: 0 .09rem; border-radius: 50%; background: #3b4144; }
+.reperes i { display: inline-block; width: .13rem; height: .13rem; margin: 0 .09rem; border-radius: 50%; background: #5b4a2c; }
 .reperes i.ici { background: #ecd2a0; }
 .sommaire { position: absolute; left: 0; right: 0; bottom: .12rem; height: .3rem; line-height: .3rem; text-align: center; font-size: 0; white-space: nowrap; }
-.sommaire span { display: inline-block; margin: 0 .3rem; font: 400 .27rem/.32rem Marcellus, Georgia, serif; color: #c3cacc; }
+.sommaire span { display: inline-block; margin: 0 .3rem; font: 400 .27rem/.32rem Marcellus, Georgia, serif; color: #b7a27a; }
 .sommaire .ici { color: #ffd978; }
 .avec-message .sommaire { bottom: .15rem; }
 
 /* Six produits par page, trois par ligne */
 .grille { position: absolute; top: 1.62rem; left: .22rem; right: .22rem; bottom: .2rem; text-align: center; font-size: 0; }
 .produit { position: relative; display: inline-block; vertical-align: top; width: 33.33%; height: 3.85rem; text-align: left; }
-.cadre { position: absolute; top: .08rem; left: .2rem; right: .2rem; bottom: .3rem; border: .05rem solid #fbf7ee; background: #1b1e20; box-shadow: 0 0 0 .02rem #c99a45, 0 .1rem .24rem rgba(0,0,0,.55); }
+.cadre { position: absolute; top: .08rem; left: .2rem; right: .2rem; bottom: .3rem; border: .035rem solid #d9a842; background: #120c0d; box-shadow: 0 .08rem .22rem rgba(0,0,0,.8); }
 .photo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url(/craie.png) center/auto 74% no-repeat; opacity: .8; }
 .photo.pleine { background-size: cover; opacity: 1; -webkit-filter: brightness(1.07) saturate(1.1); filter: brightness(1.07) saturate(1.1); }
 /* Un léger ombrage chaud unit les photos à fond blanc et à fond noir */
-.cadre:after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-shadow: inset 0 0 .45rem rgba(70,40,10,.32); }
-/* Le nom : lettres rouges sur un ruban ivoire, coupé en biais, souligné d'or */
-.nom { position: absolute; z-index: 1; left: -.02rem; top: -.02rem; max-width: 100%; box-sizing: border-box; padding: .04rem .26rem .08rem .16rem; background: #fbf7ee; border-bottom: .03rem solid #c99a45; text-align: left; white-space: nowrap; }
-.nom:after { content: ""; position: absolute; z-index: -1; top: 0; right: -.1rem; width: .3rem; height: 100%; background: #fbf7ee; border-bottom: .03rem solid #c99a45; -webkit-transform: skewX(-14deg); transform: skewX(-14deg); }
-.nom h2 { font: 800 .5rem/.6rem Hanken, Arial, sans-serif; letter-spacing: -.01em; color: #c4001a; }
+.cadre:after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-shadow: inset 0 0 .3rem rgba(40,10,5,.28); }
+/* Le nom : lettres rouges sur un ruban noir, coupé en biais, souligné d'or */
+.nom { position: absolute; z-index: 1; left: 0; top: 0; max-width: 100%; box-sizing: border-box; padding: .04rem .26rem .08rem .16rem; background: #120a0b; border-bottom: .03rem solid #c99a45; text-align: left; white-space: nowrap; }
+.nom:after { content: ""; position: absolute; z-index: -1; top: 0; right: -.1rem; width: .3rem; height: 100%; background: #120a0b; border-bottom: .03rem solid #c99a45; -webkit-transform: skewX(-14deg); transform: skewX(-14deg); }
+.nom h2 { font: 800 .5rem/.6rem Hanken, Arial, sans-serif; letter-spacing: -.01em; color: #ff3040; }
 .nom h2.long { font-size: .4rem; line-height: .5rem; }
-.nom p { font-size: .27rem; line-height: .32rem; color: #3a2a22; }
+.nom p { font-size: .27rem; line-height: .32rem; color: #f0dca6; }
 
 /* L'étiquette : laque noire, filet et chiffres d'or */
 .etiquette { position: absolute; right: .1rem; bottom: .08rem; box-sizing: border-box; height: 1.12rem; padding: 0 .2rem 0 .06rem; background: #120d08; border: .035rem solid #e0b04a; border-left: 0; color: #f3cd6b; white-space: nowrap; font-size: 0; box-shadow: 0 .05rem .12rem rgba(0,0,0,.55); z-index: 1; }
@@ -72,7 +72,7 @@ s { text-decoration: line-through; }
 .rayon h1.long { font-size: .8rem; line-height: 1.34rem; }
 .dense .grille { top: 1.47rem; }
 .dense .produit { height: 2.58rem; }
-.dense .cadre { top: .06rem; left: .12rem; right: .14rem; bottom: .19rem; border-width: .035rem; }
+.dense .cadre { top: .06rem; left: .12rem; right: .14rem; bottom: .19rem; border-width: .025rem; }
 .col5 .produit { width: 20%; }
 .col4 .grille { left: 50%; right: auto; width: 17.2rem; margin-left: -8.6rem; }
 .col4 .produit { width: 25%; }
@@ -118,7 +118,7 @@ s { text-decoration: line-through; }
 #message { display: none; position: absolute; z-index: 3; left: 50%; bottom: .06rem; width: 11rem; height: .52rem; margin-left: -5.5rem; line-height: .5rem; background: #d9ae55; background: linear-gradient(#f0d28a, #c08f35); border: .01rem solid #6e4d14; color: #2b170c; text-align: center; font-size: .33rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avec-message #message { display: block; }
 #mention { display: none; position: absolute; z-index: 3; right: .7rem; bottom: .5rem; font-size: .18rem; color: #fff; }
-#attente { position: absolute; z-index: 2; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; background: #666e72 url(/ardoise-fine.jpg) center/cover; text-align: center; }
+#attente { position: absolute; z-index: 2; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; background: #0b0708 url(/noir.jpg) center/cover; text-align: center; }
 #attente img { width: 11rem; margin-top: 3rem; }
 #attente p { font-size: .42rem; }
 .pret #attente { display: none; }

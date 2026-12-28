@@ -23,5 +23,5 @@ Le catalogue de départ et les descriptions d'images sont dans `catalogue.js`.
 
 ## Compatibilité
 
-L'écran est écrit en JavaScript ES5, sans CSS grid ni flexbox (design « Bois et ardoise » : cadre en noyer, ardoise, étiquettes de prix, dessin à la craie quand une photo manque ; une page par rayon, 15 produits au plus). Il a été exécuté sur les moteurs Chrome 53 (LG webOS 4, 2018), 66 et actuel.
+L'écran est écrit en JavaScript ES5, sans CSS grid ni flexbox (design noir, rouge et or : étiquettes de prix, dessin à la craie quand une photo manque ; une page par rayon, 15 produits au plus). Il a été exécuté sur les moteurs Chrome 53 (LG webOS 4, 2018), 66 et actuel.
 Tests : `npm test`.
