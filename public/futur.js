@@ -67,6 +67,8 @@
     'else if(uM<1.5){float w=mix(.98,.58,vU.y),e=smoothstep(w,w-.03,abs(p.x));c=vec3(1.,.55,.24)*e*pow(vU.y,2.2)*smoothstep(1.,.9,vU.y+.06*p.x*p.x)*uA*uE*.55;}' +
     'else if(uM<2.5){float r=length(p);c=(vec3(1.,.95,.8)*arc(r,.9,.02)+vec3(1.,.42,.2)*arc(r,.9,.1)*.5+vec3(1.,.6,.3)*.12*step(r,.9))*uA;}' +
     'else if(uM<3.5){float r=length(p);c=vec3(1.,.8,.48)*arc(r,.94,.05*uA+.004)*uA;}' +
+    'else if(uM>8.5){float h=1.-vU.y,x=p.x*uK;vec2 q=vec2(x*1.5+uE*4.,h*1.9-uT*.34);q+=vec2(bru(vec2(x*1.2+uE,h*1.6-uT*.25)),bru(vec2(x*1.3-uT*.12,h*2.+uE)))*1.15;float f=bru(q)*.52+bru(q*2.1+vec2(1.7,-uT*.22))*.30+bru(q*4.3-vec2(0.,uT*.4))*.18;' +
+    'f=smoothstep(.40,.80,f)*smoothstep(1.,.25,abs(p.x)*(1.25-.35*h))*smoothstep(0.,.28,h)*smoothstep(1.,.38,h)*uA;c=vec3(1.,.93,.86)*f;al=f*.55;}' +
     'else if(uM>7.5){float h=1.-vU.y-.10*p.x*p.x,v=max(max(langue(p.x,h,uT,uK,uE),langue(p.x,h*1.25,uT*1.13+9.,uK*1.45,uE+3.7)*.95),langue(p.x,h*1.7,uT*1.31+4.,uK*2.1,uE+8.3)*.9);' +
     'c=mix(vec3(.95,.13,.0),vec3(1.,.47,.02),smoothstep(.05,.42,v));c=mix(c,vec3(1.,.86,.34),smoothstep(.42,.92,v));al=smoothstep(.0,.30,v)*smoothstep(-.02,.24,h)*smoothstep(1.,.74,abs(p.x))*uA;c*=al;c+=vec3(1.,.42,.08)*.22*exp(-h*3.)*(1.-p.x*p.x)*uA;}' +
     'else if(uM>6.5){float v=vU.y,x=p.x-uE*v,w=uK*mix(.10,1.,v),e=smoothstep(w,w*.25,abs(x)),co=smoothstep(w*.55,0.,abs(x));float po=.72+.5*bru(vec2(p.x*9.+uT*.25,v*7.-uT*.5));c=vec3(1.,.90,.68)*(e*.55+co*.35)*mix(1.,.38,v)*smoothstep(1.,.82,v)*po*uA;vec2 s=vec2(p.x/uK*5.,v*13.);c+=vec3(1.,.96,.84)*exp(-dot(s,s))*1.6*uA;}' +
@@ -83,8 +85,8 @@
   // Lignes du sol et poussière d'or
   var pSol = programme(TETE + 'attribute vec2 aV;uniform vec3 uZ;uniform float uT;varying float vI;varying vec2 vQ;void main(){vec2 p;vQ=vec2(aV.y,aV.x>=2.?-9.:aV.x);if(aV.x>=2.){float u=fract((aV.x-2.+uT*.5)/12.);vI=.06+.5*u;p=vec2(aV.y*1920.,uZ.x+uZ.y*u*u);}else{vI=.2;p=vec2(960.+aV.x*(aV.y>0.?6500.:1612.),uZ.x+uZ.y*aV.y);}vI*=uZ.z;gl_Position=P(p);}',
     'varying float vI;varying vec2 vQ;uniform float uT;void main(){float q=vQ.y<-5.?0.:pow(fract(sqrt(max(vQ.x,0.))*-1.+uT*.32+fract(sin(floor(vQ.y*26.+.5)*78.2)*437.5)),14.);gl_FragColor=vec4(vec3(1.,.36,.3)*vI+vec3(1.,.62,.3)*q*(vI*2.6+.02),0.);}');
-  var pOr = programme(TETE + 'attribute vec4 aV;uniform float uT,uS;varying float vA;void main(){float y=mod(aV.y-uT*(10.+aV.z*34.),1080.);vA=.12+.55*abs(sin(uT*1.4+aV.w*20.));gl_Position=P(vec2(aV.x+sin(uT*.7+aV.w*9.)*22.,y));gl_PointSize=uS*(2.4+aV.z*4.);}',
-    'varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.78,.42)*vA*smoothstep(1.,.1,d),0.);}');
+  var pOr = programme(TETE + 'attribute vec4 aV;uniform float uT,uS;varying float vA;void main(){float y=mod(aV.y-uT*(24.+aV.z*95.),1080.);vA=(.30+.80*abs(sin(uT*2.6+aV.w*20.)))*smoothstep(0.,260.,y);gl_Position=P(vec2(aV.x+sin(uT*.9+aV.w*9.)*34.+sin(uT*2.3+aV.w*31.)*9.,y));gl_PointSize=uS*(2.6+aV.z*aV.z*8.);}',
+    'varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.70,.26)*vA*(smoothstep(1.,.0,d)*.7+smoothstep(.5,.1,d)*.8),0.);}');
 
   // --- Les bêtes d'or : une vraie caméra 3D. gl_Position garde la profondeur, la puce coupe ce qui passe derrière nous.
   var CAM = 'precision highp float;uniform vec3 uE,uRi,uUp,uFo;\nvec4 V(vec3 p){vec3 d=p-uE;float z=dot(d,uFo);return vec4(dot(d,uRi)*1.22,dot(d,uUp)*2.169,z-.2,z);}\nfloat ss(float u){u=clamp(u,0.,1.);return u*u*(3.-2.*u);}\n';
@@ -105,7 +107,7 @@
   for (i = 0; i < 12; i++) l.push(2 + i, 0, 2 + i, 1);
   for (i = -26; i <= 26; i++) l.push(i / 26, 0, i / 26, 1);
   SOL = tampon(l); nSol = l.length / 2; l = [];
-  for (i = 0; i < 220; i++) l.push(Math.random() * 1920, Math.random() * 1080, Math.random(), Math.random());
+  for (i = 0; i < 380; i++) l.push(Math.random() * 1920, Math.random() * 1080, Math.random(), Math.random());
   POUD = tampon(l); var ORB, nOrb, VIT, nVit = 520; l = [];
   for (i = 0; i < 3400; i++) l.push(i / 3400 * 4 % 1, Math.random(), Math.random(), i % 3);
   for (i = 0; i < 300; i++) l.push(Math.random(), Math.random(), Math.random(), 5);
@@ -164,6 +166,8 @@
     if (a <= .01) return; var bas = cy + h * .5 + (devant ? h * .06 : h * .02), H = Math.min(h * (devant ? .30 : .95), l * (devant ? .19 : .64)), w = l * (devant ? .46 : .66);
     gl.useProgram(pLum.p); gl.uniform1f(pLum.u.uK, w / H * (devant ? 1.15 : 1.9)); lumiere(8, cx - w, bas - H, w * 2, H, T + k * 3.7, a, k % 7 + .3);
   }
+  // La fumée qui monte de la viande chaude
+  function fumee(cx, cy, l, h, haut, a, T, k) { if (a <= .01 || FIN < 1) return; var bas = cy + h * .10, w = l * .62; gl.useProgram(pLum.p); gl.uniform1f(pLum.u.uK, w / (bas - haut) * 1.6); lumiere(9, cx - w, haut, w * 2, bas - haut, T + k * 5.1, a, k % 5 + .4); }
   function lampe(p, cy, l, a, T) { torche(p.bx + p.bw - p.H * .13, p.by + 2, p.cx, cy, l, l * p.r, a, T); }
   function anneau(cx, cy, w, h, rev, t) { if (rev <= 0 || rev >= 1) return; var r = w * .66; lumiere(2, cx - r, cy - h / 2 + h * rev - r * .11, r * 2, r * .22, t, 1); }
 
@@ -263,6 +267,9 @@
   /* ---------- Les scènes ---------- */
   var donnees = null, build = null, liste = [], nScene = -1, tour = 0, S = null, suivant = null, t0 = 0, RANGS = [0, [1], [2], [3], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4], [4, 5, 4], [5, 4, 5], [5, 5, 5], [5, 6, 5], [6, 5, 6], [6, 6, 6]], MAX = 18;
   function unite(u) { return u === 'kg' ? 'le kilo' : u === 'pièce' ? 'la pièce' : u === 'lot' ? 'le lot' : u === 'barquette' ? 'la barquette' : 'les ' + u; }
+  // Un conseil de cuisson pour la pièce géante ; rien si on n'est pas sûr
+  var CUISSON = [[/merguez|saucisse|brochette/, 'Au grill ou au barbecue'], [/souris|collier|jarret|paleron|g[iî]te|queue|langue|tripe/, 'À mijoter doucement'], [/filet de b(œ|oe)uf/, 'En tournedos ou en rôti'], [/entrec[oô]te|faux-filet|bavette|c[oô]te de b(œ|oe)uf|c[oô]telette|c[oô]te filet|c[oô]te d[eé]couverte/, 'Au grill ou à la poêle'], [/rumsteck|bifteck|steak|c[oô]te de veau|magret|foie d|foie de|filet de (poulet|dinde)/, 'À la poêle'], [/gigot|carr[eé]|quasi|[eé]paule d.agneau|filet de veau/, 'Au four, en rôti'], [/noix de veau/, 'En escalopes ou en rôti'], [/poulet entier|poulet fermier|cuisse (de poulet|fermi)|pilon|ailes|cailles/, 'Au four ou au grill']];
+  function conseil(nom) { nom = nom.toLowerCase(); if (/foie gras|confit/.test(nom)) return ''; for (var i = 0; i < CUISSON.length; i++) if (CUISSON[i][0].test(nom)) return CUISSON[i][1]; return ''; }
   function euros(c) { return Math.floor(c / 100) + ',' + ('0' + c % 100).slice(-2) + ' €'; }
   function adresse(x) { return '/photo/' + x.photo + (x.holo ? '-h' + x.holo + '.webp' : '.jpg'); }
   function chargerImage(url, suite) { var n = 0; (function va() { var i = new Image(); i.onload = function () { suite(i); }; i.onerror = function () { if (++n < 5) setTimeout(va, 1500 * n); else suite(null); }; i.src = url; })(); }
@@ -325,7 +332,7 @@
   function jeter(o) { var k; if (!o) return; for (k = 0; k < o.libre.length; k++) gl.deleteBuffer(o.libre[k]); for (k = 0; k < o.pieces.length; k++) { if (o.pieces[k].tex) gl.deleteTexture(o.pieces[k].tex); o.pieces[k].tex = o.pieces[k].img = null; } o.libre = []; }
 
   // Les moments d'une scène, en secondes
-  var T_FORME = 1.35, T_LASER = 3.95, T_PRIX = 4.6, T_VOL = 7, T_GRILLE = 7.2;
+  var T_FORME = 1.35, T_LASER = 3.95, T_PRIX = 4.6, T_VOL = 8.4, T_GRILLE = 8.6;
   function monter(o) { // les textes
     var s = o.s, h = $('heros'), c = $('cases'), k; vider(h); vider(c);
     classe(ecran, 'grille', false); classe(ecran, 'enseigne', s.type === 'accueil');
@@ -343,7 +350,7 @@
     f.appendChild(el('h2', 'ombre' + (x.nom.length > 12 ? ' long' : ''), x.nom)); f.appendChild(el('i')); h.appendChild(f); o.eFiche = f;
     var g = el('div', 'gprix fondu'), e = el('div', 'e or', String(Math.floor(x.prix / 100))), ce = el('div', 'c or', '€' + ('0' + x.prix % 100).slice(-2)), u = el('div', 'u', unite(x.unite));
     ce.style.left = o.wEntier / 100 + .14 + 'rem'; u.style.left = o.wEntier / 100 + .2 + 'rem'; g.appendChild(e); g.appendChild(ce); g.appendChild(u); h.appendChild(g); o.ePrix = g;
-    var d = el('div', 'fondu'); d.id = 'detail'; if (x.ancien) { d.appendChild(el('span', '', 'au lieu de ')); d.appendChild(el('s', '', euros(x.ancien))); } else if (x.detail) d.appendChild(el('span', '', x.detail)); if (s.fin) d.appendChild(el('div', '', 'Jusqu’au ' + dateFr(s.fin))); h.appendChild(d); o.eDetail = d;
+    var d = el('div', 'fondu'); d.id = 'detail'; if (x.ancien) { d.appendChild(el('span', '', 'au lieu de ')); d.appendChild(el('s', '', euros(x.ancien))); } else if (x.detail) d.appendChild(el('span', '', x.detail)); if (s.fin) d.appendChild(el('div', '', 'Jusqu’au ' + dateFr(s.fin))); var co = conseil(x.nom); if (co) { co = el('div', '', co); co.id = 'conseil'; d.appendChild(co); } h.appendChild(d); o.eDetail = d;
     if (!s.promo) for (k = 0; k < o.pieces.length; k++) {
       var p = o.pieces[k], q = el('div', 'case'), y = p.x, gros = Math.min(p.H / 475 * 1.24, p.W / 640 * 1.4, 1.25), nom = Math.min(gros * .48, (p.bw / 100 - .3) / (y.nom.length * .58)), deux = nom < gros * .34, n2; if (deux) nom = gros * .37;
       q.style.left = p.bx / 100 + 'rem'; q.style.top = p.by / 100 + 'rem'; q.style.width = p.bw / 100 + 'rem'; q.style.height = p.bh / 100 + 'rem';
@@ -368,11 +375,12 @@
     gl.disable(gl.BLEND); lumiere(4, 0, 0, 1920, 1080, T, 1 - .45 * G); gl.enable(gl.BLEND);
     if (G < 1) sol(760, 320, 1 - G, T);
     if (G > 0) for (k = 0; k < o.rangs.length; k++) sol(131 + o.H * k + o.H * .62, o.H * .38, G, T);
-    gl.useProgram(pOr.p); gl.bindBuffer(gl.ARRAY_BUFFER, POUD); attributs(pOr, [['aV', 4, 4, 0]]); gl.uniform1f(pOr.u.uT, T); gl.uniform1f(pOr.u.uS, toile.width / 1920); gl.drawArrays(gl.POINTS, 0, Math.floor(220 * FIN));
+    gl.useProgram(pOr.p); gl.bindBuffer(gl.ARRAY_BUFFER, POUD); attributs(pOr, [['aV', 4, 4, 0]]); gl.uniform1f(pOr.u.uT, T); gl.uniform1f(pOr.u.uS, toile.width / 1920); gl.drawArrays(gl.POINTS, 0, Math.floor(380 * FIN));
 
     if (s.type === 'accueil') {
       u = (t - .2) / 2.1; socle(960, 960, 620, lent(t / .8) * (1 - sortie), T, 1);
       classe($('grand'), 'vu', t > 2.1 && sortie < .05); classe($('ghalal'), 'vu', t > 2.3 && sortie < .05);
+      feu(960, 800, 1150, 300, lent((t - 1.2) / 1.2) * (1 - sortie) * .9, T, 4); fumee(960, 800, 1150, 300, 420, lent((t - 1.8) / 1.5) * (1 - sortie) * .4, T, 2);
       if (o.enseigne) points(o.enseigne.b, o.enseigne.n, { cx: 0, cy: 0, w: 1000, f: u, t: T, s: 6, al: u < 0 ? 0 : 1 - .75 * doux((t - 2.1) / .8) + sortie * .6, d: sortie * 1.4 });
       onde(960, 960, t - 2.1, T); return;
     }
@@ -395,6 +403,7 @@
       onde(690, 900, t - T_FORME + .1, T); onde(690, 900, t - T_LASER - .9, T);
       if (vol < 1) image(p, cx, cy, W, rev, (1 - vol) * (1 - sortie), lum, null, by + 14);
       W *= 1 + foc * .13; if (vol >= 1) cy = Math.max(cy, 146 + W * p.r / 2);
+      if (vol < 1) fumee(cx, cy, W * 1.25, W * p.r, -60, tz * (1 - vol) * .95, T, 0); else fumee(cx, cy, W * 1.2, W * p.r, p.by, tz * (.45 + .5 * foc), T, 0);
       feu(cx, cy, W, W * p.r, tz * .95, T, 0); image(p, cx, cy, W, rev, 1 - sortie, lum, null, 0, [.5, .5, .85 * tz * (1 + hb * .3)]);
       feu(cx, cy, W, W * p.r, tz * .85, T, 1, true);
       if (rev < 1) points(o.gros.b, o.gros.n, { cx: cx, cy: cy, w: W, th: th, f: Math.max(0, f), rev: rev, r: p.r, by: by, t: T, s: 6.4, al: s.promo && t < .3 ? 0 : t < .5 ? 0 : borne((t - .5) / .6, 0, 1), k: true });
@@ -421,6 +430,7 @@
       socle(p.cx, p.sol, R2, lent(u / .5) * (1 - sortie), T + k, mix(mix(1.15, .6, rv) + foy * .5, .22, tk));
       yy = Math.max(yy, 146 + w2 * p.r / 2); if (p.tex) lampe(p, yy, w2, tk * (1 + foy * .4), T);
       if (!p.tex) continue;
+      if (foy > 0) fumee(p.cx, yy, w2 * 1.2, w2 * p.r, p.by, tk * foy * .95, T, k);
       feu(p.cx, yy, w2, w2 * p.r, tk * .95, T, k + 2); image(p, p.cx, yy, w2, rv, 1 - sortie, lum, null, 0, [.5, .5, .85 * tk * (1 + foy * .3)]);
       feu(p.cx, yy, w2, w2 * p.r, tk * .85, T, k + 3, true);
       if (rv < 1) points(p.pts.b, p.pts.n, { cx: p.cx, cy: yy, w: w2, th: p.entiere ? 0 : (1 - lent(u / 1.5)) * -5, f: u / 1.25, rev: rv, r: p.r, by: p.sol, t: T, s: 5, al: borne(u * 5, 0, 1), k: true });

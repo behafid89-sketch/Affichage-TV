@@ -63,3 +63,5 @@ h1, h2, p { margin: 0; font-weight: 400; }
 #logo, #halal, #grand, #ghalal { -webkit-filter: drop-shadow(0 0 .05rem rgba(60,0,8,.9)) drop-shadow(0 0 .16rem rgba(60,0,8,.75)); filter: drop-shadow(0 0 .05rem rgba(60,0,8,.9)) drop-shadow(0 0 .16rem rgba(60,0,8,.75)); }
 #horloge { text-shadow: 0 0 .05rem #3c0008, 0 0 .12rem #3c0008, 0 0 .22rem rgba(60,0,8,.9); }
 #titre { -webkit-filter: drop-shadow(0 .05rem 0 #6d3a05) drop-shadow(0 0 .22rem rgba(60,0,8,.9)); filter: drop-shadow(0 .05rem 0 #6d3a05) drop-shadow(0 0 .22rem rgba(60,0,8,.9)); }
+#conseil { display: inline-block; margin-top: .12rem; padding: .1rem .3rem .13rem .62rem; position: relative; border: .025rem solid #ffd978; border-radius: .5rem; background: rgba(64,2,10,.72); color: #fff3d2; font: 600 .4rem/.5rem Hanken, Arial, sans-serif; white-space: nowrap; }
+#conseil:before { content: ""; position: absolute; left: .22rem; top: .2rem; width: .24rem; height: .3rem; background: #ff9a1f; border-radius: 0 60% 50% 50%; -webkit-transform: rotate(45deg) scale(.86); transform: rotate(45deg) scale(.86); box-shadow: inset -.04rem -.04rem 0 .03rem #ffe08a; }
