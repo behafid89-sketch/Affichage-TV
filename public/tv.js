@@ -306,6 +306,7 @@
       mur.appendChild(g);
     }
     a.appendChild(mur);
+    var braise = flamme(a, 'feu-mur');
     if (film && !film.casse) {
       classe(film.e, 'pleine', false); a.appendChild(film.e);
       try { film.e.currentTime = 0; } catch (e) {}
@@ -315,14 +316,14 @@
     b.appendChild(projecteurs()); b.appendChild(g1); b.appendChild(el('div', 'trait')); b.appendChild(g2);
     p.appendChild(a); p.appendChild(b);
     classe(scene, 'spectacle', true); classe(scene, 'debut', true);
-    if (feu) feu.mettre(null, 1);
+    if (feu) { feu.mettre(null, .6); feu.copies = [braise]; }
     plan.push(setTimeout(function () {
-      plan.push(trancher(lame, function () { classe(a, 'vu', false); classe(b, 'vu', true); if (film) try { film.e.pause(); } catch (e) {} if (feu) feu.mettre(b, 1); }));
+      plan.push(trancher(lame, function () { classe(a, 'vu', false); classe(b, 'vu', true); if (film) try { film.e.pause(); } catch (e) {} if (feu) { feu.copies = []; feu.mettre(b, 1); } }));
     }, dureeMur() * 1000 - 480));
     return { noeud: p, ia: false };
   }
   function pageCinema(s) {
-    var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0;
+    var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0, braises = [];
     for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
     plan = [];
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
@@ -335,6 +336,7 @@
       c.appendChild(el('h2', v[i].nom.length > 13 ? 'long' : '', v[i].nom)); c.appendChild(el('div', 'trait'));
       if (v[i].ancien) c.appendChild(el('p', '', 'au lieu de ' + euros(v[i].ancien))); else if (v[i].detail) c.appendChild(el('p', '', v[i].detail));
       c.appendChild(prixNu(v[i])); e.appendChild(c);
+      braises[i + 1] = feu ? [flamme(e, 'feu-devant')] : [];
     }
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
     var tete = el('div', 'tete'); var ht = el('h1', '', s.titre); if (s.titre.length > 9) ht.style.fontSize = '.82rem'; tete.appendChild(ht);
@@ -343,10 +345,12 @@
     if (donnees.rayons.length > 1 && s.titre.length <= 12) tete.appendChild(el('div', 'suite', 'À suivre : ' + donnees.rayons[(i + 1) % donnees.rayons.length].nom));
     var avance = el('div', 'avance'); avance.style.webkitAnimationDuration = avance.style.animationDuration = dureeTableau(s) / 1000 + 's';
     m.appendChild(tete); m.appendChild(z); m.appendChild(avance);
+    var toutes = braises[ecrans.length - 1] = [];
+    if (feu) for (i = 0; i < cases.length; i++) toutes.push(flamme(cases[i].firstChild, 'feu-photo'));
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
     
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
-    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) { feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); feu.miroir = ecrans[k].className.indexOf('pair') >= 0; } classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) { feu.copies = braises[k] || []; feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); feu.miroir = ecrans[k].className.indexOf('pair') >= 0; } classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
     function passer(k) {
       plan.push(trancher(lame, function () { montrer(k); }));
     }
@@ -371,11 +375,17 @@
     if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }
     c.appendChild(prixNu(o));
     if (o.fin) c.appendChild(el('p', '', 'Jusqu’au ' + dateFr(o.fin)));
-    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); classe(scene, 'debut', false); if (feu) { feu.mettre(e, .55); feu.miroir = false; }
+    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); classe(scene, 'debut', false); if (feu) { feu.copies = [flamme(e, 'feu-devant')]; feu.mettre(e, .55); feu.miroir = false; }
     return { noeud: p, ia: o.illustration };
   }
   // Le feu : calculé point par point en petit puis agrandi, sans carte graphique, pour marcher sur toutes les télés
   var feu = null;
+  // Une flamme dans une photo : une tranche du grand feu, recopiée en petit (presque gratuit pour la télé)
+  function flamme(parent, nom) {
+    if (!feu) return null;
+    var c = el('canvas', nom); c.width = 150; c.height = 66; parent.appendChild(c);
+    return { c: c, x: c.getContext('2d'), debut: Math.random() * .5 };
+  }
   function allumer() {
     var c = el('canvas', 'feu'), W = 320, H = 135, x, im, o, N = 512, bruit = new Float32Array(N * N), pal = new Uint8Array(1024), i, j, k, temps = 0, avant = 0, cout = 0, tours = 0, force = 0;
     if (!window.requestAnimationFrame) return;
@@ -396,7 +406,7 @@
       var q = i / 255;
       pal[i * 4] = 255 * Math.min(1, .45 + q * 1.5); pal[i * 4 + 1] = 255 * Math.max(0, Math.min(.95, (q - .22) * 1.35)); pal[i * 4 + 2] = 255 * Math.max(0, Math.min(.72, (q - .82) * 2.2)); pal[i * 4 + 3] = 255 * Math.min(1, q * 2.1);
     }
-    feu = { dans: null, hauteur: 1, mettre: function (e, h) { feu.dans = e; feu.hauteur = h; if (e) e.insertBefore(c, e.firstChild); } };
+    feu = { copies: [], dans: null, hauteur: 1, mettre: function (e, h) { feu.dans = e; feu.hauteur = h; if (e) e.insertBefore(c, e.firstChild); } };
     function peindre() {
       var M = N - 1, y, z, p = 0, t = temps, l = 1024 / W, ta = t * 235, tb = t * 390, tw = t * 95;
       for (y = 0; y < H; y++) {
@@ -416,9 +426,10 @@
     }
     (function brule(t) {
       requestAnimationFrame(brule);
-      if (!t || !feu.dans || t - avant < 38) return;
+      if (!t || !(feu.dans || feu.copies.length) || t - avant < 38) return;
       var d = Math.min(.1, (t - avant) / 1000); avant = t; temps += d; force = Math.min(1, force + d * 1.4);
-      var deb = new Date().getTime(); peindre(); cout += new Date().getTime() - deb;
+      var deb = new Date().getTime(); peindre();
+      for (var i = 0; i < feu.copies.length; i++) { var k = feu.copies[i]; k.x.clearRect(0, 0, 150, 66); k.x.drawImage(c, W * k.debut, H * .5, W * .5, H * .5, 0, 0, 150, 66); } cout += new Date().getTime() - deb;
       if (++tours === 40) { if (cout / tours > 22 && W > 160) { W = W / 2; H = Math.round(H / 2); taille(); } tours = cout = 0; }
     })();
   }

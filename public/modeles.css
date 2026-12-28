@@ -355,3 +355,10 @@
 .spectacle #horloge span { display: block; margin: 0; font-size: .36rem; line-height: .42rem; }
 #horloge { top: .06rem; } .m4 #horloge { top: .07rem; } #horloge span { font-size: .29rem; } .cine .suite { top: .77rem; }
 .m4.spectacle #horloge { top: .26rem; } .spectacle #horloge span { font-size: .36rem; }
+
+/* Le feu dans les photos : vif à droite, étouffé derrière le nom et le prix */
+.feu-photo { position: absolute; z-index: 1; left: 0; bottom: 0; width: 100%; height: 62%; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0, rgba(0,0,0,.2) 38%, #000 78%); mask-image: linear-gradient(90deg, rgba(0,0,0,.16) 0, rgba(0,0,0,.2) 38%, #000 78%); }
+.feu-mur { position: absolute; z-index: 1; left: 0; bottom: 0; width: 100%; height: 55%; }
+.feu-devant { position: absolute; z-index: 3; left: 7.6rem; width: 11.6rem; bottom: 0; height: 2.9rem; -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 14%); mask-image: linear-gradient(90deg, rgba(0,0,0,0), #000 14%); }
+.cine .pair .feu-devant { left: 0; width: 11.4rem; -webkit-mask-image: linear-gradient(90deg, #000 86%, rgba(0,0,0,0)); mask-image: linear-gradient(90deg, #000 86%, rgba(0,0,0,0)); }
+.m4.avec-message .feu-devant { bottom: .6rem; }
