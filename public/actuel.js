@@ -64,7 +64,7 @@
     'else if(uM<1.5){float w=mix(.98,.58,vU.y),e=smoothstep(w,w-.03,abs(p.x));c=vec3(1.,.55,.24)*e*pow(vU.y,2.2)*smoothstep(1.,.9,vU.y+.06*p.x*p.x)*uA*uE*.55;}' +
     'else if(uM<2.5){float r=length(p);c=(vec3(1.,.95,.8)*arc(r,.9,.02)+vec3(1.,.42,.2)*arc(r,.9,.1)*.5+vec3(1.,.6,.3)*.12*step(r,.9))*uA;}' +
     'else if(uM<3.5){float r=length(p);c=vec3(1.,.8,.48)*arc(r,.94,.05*uA+.004)*uA;}' +
-    'else{float r=length((vU-vec2(.5,.44))*vec2(1.6,1.));c=mix(vec3(.43,.05,.13),vec3(.19,.025,.06),smoothstep(0.,.42,r));c=mix(c,vec3(.03,.005,.012),smoothstep(.36,1.02,r));al=1.;}' +
+    'else{float r=length((vU-vec2(.5,.44))*vec2(1.6,1.));c=mix(vec3(.052,.046,.044),vec3(0.),smoothstep(0.,.62,r));al=1.;}' +
     'gl_FragColor=vec4(c,al);}');
   // Lignes du sol et poussière d'or
   var pSol = programme(TETE + 'attribute vec2 aV;uniform vec3 uZ;uniform float uT;varying float vI;void main(){vec2 p;if(aV.x>=2.){float u=fract((aV.x-2.+uT*.5)/12.);vI=.06+.5*u;p=vec2(aV.y*1920.,uZ.x+uZ.y*u*u);}else{vI=.2;p=vec2(960.+aV.x*(aV.y>0.?6500.:1612.),uZ.x+uZ.y*aV.y);}vI*=uZ.z;gl_Position=P(p);}',
