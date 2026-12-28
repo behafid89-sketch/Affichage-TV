@@ -34,16 +34,16 @@ s { text-decoration: line-through; }
 .avec-detail h2, .avec-detail h2.moyen { bottom: .24rem; }
 .avec-detail h2.long { bottom: .25rem; font-size: .32rem; line-height: .33rem; }
 
-/* L'étiquette en carton, pointe à gauche avec son œillet */
-.etiquette { position: absolute; right: .1rem; bottom: .08rem; height: 1.12rem; padding: 0 .2rem 0 .16rem; background: #ecd2a0; color: #2b170c; white-space: nowrap; font-size: 0; box-shadow: 0 .05rem .1rem rgba(0,0,0,.45); }
-.etiquette:before { content: ""; position: absolute; right: 100%; top: 0; width: 0; height: 0; border: .56rem solid transparent; border-left-width: 0; border-right: .42rem solid #ecd2a0; }
-.etiquette:after { content: ""; position: absolute; left: -.13rem; top: .5rem; width: .12rem; height: .12rem; border-radius: 50%; background: #2a2e30; }
-.entier { display: inline-block; vertical-align: top; font-size: 1.1rem; line-height: 1.12rem; font-weight: 900; letter-spacing: -.05em; }
-.sup { display: inline-block; vertical-align: top; margin: .13rem 0 0 .1rem; }
+/* L'étiquette : laque noire, filet et chiffres d'or */
+.etiquette { position: absolute; right: .1rem; bottom: .08rem; box-sizing: border-box; height: 1.12rem; padding: 0 .2rem 0 .06rem; background: #120d08; border: .035rem solid #e0b04a; border-left: 0; color: #f3cd6b; white-space: nowrap; font-size: 0; box-shadow: 0 .05rem .12rem rgba(0,0,0,.55); z-index: 1; }
+.etiquette:before { content: ""; position: absolute; z-index: -1; box-sizing: border-box; left: -.396rem; top: 50%; width: .792rem; height: .792rem; margin-top: -.396rem; background: #120d08; border: .035rem solid #e0b04a; border-top-color: transparent; border-right-color: transparent; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.etiquette:after { content: ""; position: absolute; left: -.33rem; top: 50%; width: .12rem; height: .12rem; margin-top: -.06rem; border-radius: 50%; background: #e0b04a; }
+.entier, .cents { padding-right: .05em; background: linear-gradient(#fff3bf 12%, #f6cf62 42%, #d99a22 60%, #ffe38c 88%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.entier { display: inline-block; vertical-align: top; font-size: 1.1rem; line-height: 1.05rem; font-weight: 900; letter-spacing: -.05em; }
+.sup { display: inline-block; vertical-align: top; margin: .1rem 0 0 .06rem; }
 .cents { display: block; font-size: .52rem; line-height: .52rem; font-weight: 900; letter-spacing: -.03em; }
 .par { display: block; font-size: .25rem; line-height: .32rem; font-weight: 600; }
-.en-promo .etiquette { background: #b3122a; color: #fff; }
-.en-promo .etiquette:before { border-right-color: #b3122a; }
+.en-promo .etiquette, .en-promo .etiquette:before { background: #8e0f22; }
 .nom p.avant { font-size: .28rem; color: #f0cf8a; }
 
 /* Moins de produits : photos plus grandes */
@@ -70,10 +70,10 @@ s { text-decoration: line-through; }
 .nb1 .nom p { font-size: .4rem; line-height: .45rem; }
 
 /* La promotion et le produit seul : étiquette géante */
-.offre .etiquette, .nb1 .etiquette { height: 2.5rem; padding: 0 .4rem 0 .3rem; }
-.offre .etiquette:before, .nb1 .etiquette:before { border-width: 1.25rem .9rem 1.25rem 0; }
-.offre .etiquette:after, .nb1 .etiquette:after { left: -.3rem; top: 1.13rem; width: .24rem; height: .24rem; }
-.offre .entier, .nb1 .entier { font-size: 2.6rem; line-height: 2.5rem; }
+.offre .etiquette, .nb1 .etiquette { height: 2.5rem; padding: 0 .4rem 0 .15rem; border-width: .06rem; border-left: 0; }
+.offre .etiquette:before, .nb1 .etiquette:before { left: -.884rem; width: 1.768rem; height: 1.768rem; margin-top: -.884rem; border-width: .06rem; }
+.offre .etiquette:after, .nb1 .etiquette:after { left: -.7rem; width: .22rem; height: .22rem; margin-top: -.11rem; }
+.offre .entier, .nb1 .entier { font-size: 2.5rem; line-height: 2.36rem; }
 .offre .sup, .nb1 .sup { margin: .32rem 0 0 .2rem; }
 .offre .cents, .nb1 .cents { font-size: 1.15rem; line-height: 1.15rem; }
 .offre .par, .nb1 .par { font-size: .46rem; line-height: .6rem; }
