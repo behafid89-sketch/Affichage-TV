@@ -30,13 +30,17 @@ h1, h2, p { margin: 0; font-weight: 400; }
 #detail s, .case s { color: #ff8b7e; } #ruban { display: inline-block; padding: .02rem .3rem .06rem; margin-bottom: .1rem; background: #d81c38; border: .03rem solid #f3cd6b; color: #fff3c4; font: 400 .5rem/.62rem Abril, Georgia, serif; }
 .gprix { position: absolute; left: 12.35rem; top: 5.4rem; white-space: nowrap; }
 .gprix .e { position: absolute; left: 0; top: 0; font: 800 3rem/3rem Hanken, Arial, sans-serif; } .gprix .c { position: absolute; top: .12rem; font: 800 1.4rem/1 Hanken, Arial, sans-serif; } .gprix .u { position: absolute; top: 1.72rem; font: 600 .62rem/.8rem Hanken, Arial, sans-serif; }
+.gprix { -webkit-filter: drop-shadow(0 .035rem 0 #7c4a08) drop-shadow(0 .08rem .1rem rgba(0,0,0,.75)); filter: drop-shadow(0 .035rem 0 #7c4a08) drop-shadow(0 .08rem .1rem rgba(0,0,0,.75)); }
+.gprix .or { background: -webkit-linear-gradient(110deg, rgba(255,255,255,0) 44%, #fffdf2 50%, rgba(255,255,255,0) 56%) no-repeat, -webkit-linear-gradient(top, #fff3c4 8%, #f6c955 48%, #d08e1d 62%, #f3c65b); background-size: 300% 100%, 100% 100%; background-position: 120% 0, 0 0; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.gprix.vu .or { -webkit-animation: reflet 2.6s .4s ease-in-out infinite; animation: reflet 2.6s .4s ease-in-out infinite; }
+@-webkit-keyframes reflet { 0% { background-position: 120% 0, 0 0; } 55%, 100% { background-position: -20% 0, 0 0; } } @keyframes reflet { 0% { background-position: 120% 0, 0 0; } 55%, 100% { background-position: -20% 0, 0 0; } }
 .fondu { opacity: 0; -webkit-transition: opacity .45s; transition: opacity .45s; } .fondu.vu { opacity: 1; }
 .case { position: absolute; opacity: 0; -webkit-transform: translateX(-.4rem); transform: translateX(-.4rem); -webkit-transition: opacity .4s, -webkit-transform .4s; transition: opacity .4s, transform .4s; }
 .case.vu { opacity: 1; -webkit-transform: none; transform: none; }
 .case h2 { position: absolute; left: .18rem; font-weight: 800; color: #fffaf0; }
 .case .prix { position: absolute; left: .17rem; white-space: nowrap; font-weight: 800; -webkit-transform-origin: 0 100%; transform-origin: 0 100%; -webkit-transition: -webkit-transform .4s cubic-bezier(.2,1.5,.4,1); transition: transform .4s cubic-bezier(.2,1.5,.4,1); }
 .case .prix span { display: inline-block; vertical-align: top; } .case .u { font-weight: 600; color: #ffe3a8; }
-.case.phare .prix { -webkit-transform: scale(1.13); transform: scale(1.13); }
+.case.phare .prix { -webkit-transform: scale(1.09); transform: scale(1.09); }
 .case p { position: absolute; right: .2rem; font-weight: 600; text-align: right; }
 .case b { position: absolute; width: .5rem; height: .5rem; border: 0 solid #ffcd64; -webkit-transition: width .3s, height .3s, border-color .3s; transition: width .3s, height .3s, border-color .3s; }
 .case .a { left: 0; top: 0; border-width: .035rem 0 0 .035rem; } .case .b { right: 0; top: 0; border-width: .035rem .035rem 0 0; } .case .d { left: 0; bottom: 0; border-width: 0 0 .035rem .035rem; } .case .f { right: 0; bottom: 0; border-width: 0 .035rem .035rem 0; }
