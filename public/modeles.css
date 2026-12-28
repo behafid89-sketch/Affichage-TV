@@ -381,3 +381,5 @@
 .lum4 .tableau .fond:after { height: 44%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.36) 34%, rgba(12,3,5,.74)); }
 .lum4 .photo.claire:before { display: none; }
 .feu-photo { height: 46%; }
+/* Sous la date */
+.vitrine { top: 1.7rem; } .cine .pair .vitrine { top: 1.7rem; }

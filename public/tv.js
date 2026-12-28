@@ -181,7 +181,7 @@
     f.appendChild(i); b.appendChild(f); return b;
   }
   function photoNette(x) {
-    var id = cle(x), b = el('div', 'vitrine'), f = el('div', 'tirage'), i = el('img'), LV = 10.4, HV = 8.5, sort = x.decoupe && !x.decoupe.c;
+    var id = cle(x), b = el('div', 'vitrine'), f = el('div', 'tirage'), i = el('img'), LV = 10.4, HV = 7.9, sort = x.decoupe && !x.decoupe.c;
     charger(id, function () {
       var o = photos[id].image, rem = parseFloat(racine.style.fontSize) || 100, k = Math.min((sort ? 10.9 : LV) * rem / o.naturalWidth, HV * rem / o.naturalHeight, sort ? 1.6 : 1.35);
       var w = o.naturalWidth * k / rem, h = o.naturalHeight * k / rem, lc = w, hc = h, d = LV / 2;
