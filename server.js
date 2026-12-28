@@ -307,9 +307,9 @@ const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
-const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css', '/futur.html'].map((f) => fichiers.get(f).corps)));
-const FUTUR = empreinte(Buffer.concat(['/futur.html', '/futur.js', '/futur.css'].map((f) => fichiers.get(f).corps)));
-const PAGES = { '/tv': '/futur.html', '/futur': '/futur.html', '/tv-ancien': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
+const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css', '/futur.html', '/actuel.html'].map((f) => fichiers.get(f).corps)));
+const FUTUR = empreinte(Buffer.concat(['/futur.html', '/futur.js', '/futur.css', '/actuel.html', '/actuel.js', '/actuel.css'].map((f) => fichiers.get(f).corps)));
+const PAGES = { '/tv': '/actuel.html', '/futur': '/futur.html', '/tv-ancien': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
 
 const SECU = {
   'X-Affichage': '1', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',

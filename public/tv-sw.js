@@ -1,6 +1,6 @@
 /* Permet à /tv de se rouvrir même sans Internet, avec les derniers prix et photos. ES5 volontairement. */
-var CACHE = 'tv-38';
-var BASE = ['/tv', '/futur.css', '/futur.js', '/tv-ancien', '/tv.css', '/modeles.css', '/tv.js', '/logo-or.png', '/noir.jpg', '/ardoise.jpg', '/craie.png', '/couteau.svg', '/halal.png', '/faisceau.png', '/logo-grand.png', '/marcellus.ttf', '/abril.woff2', '/hanken.ttf', '/icon.png'];
+var CACHE = 'tv-39';
+var BASE = ['/tv', '/actuel.css', '/actuel.js', '/tv-ancien', '/tv.css', '/modeles.css', '/tv.js', '/logo-or.png', '/noir.jpg', '/ardoise.jpg', '/craie.png', '/couteau.svg', '/halal.png', '/faisceau.png', '/logo-grand.png', '/marcellus.ttf', '/abril.woff2', '/hanken.ttf', '/icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASE); }).then(function () { return self.skipWaiting(); }));
 });
