@@ -4,10 +4,10 @@
 const sharp = require('sharp');
 
 const SEUIL_NET = 0.42;
-const VERSION = 5; // à augmenter quand le détourage change : les photos sont refaites
+const VERSION = 6; // à augmenter quand le détourage change : les photos sont refaites
 
 // Plusieurs réglages sont essayés ; on garde le contour le plus propre. Aucun n'est propre : la photo reste entière.
-const SEUIL_CONTOUR = 0.22;
+const SEUIL_CONTOUR = 0.17;
 async function detourer(jpeg) {
   let mieux = null;
   for (const marge of [17, 24, 31]) {
