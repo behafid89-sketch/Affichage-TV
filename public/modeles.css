@@ -144,3 +144,11 @@
 .cine .eclaire .phare .fond { -webkit-transform: scale(1.09); transform: scale(1.09); box-shadow: 0 0 0 .05rem #ffe08a, 0 0 .5rem .1rem rgba(255,190,70,.75); }
 .cine .legende .prix { position: static; }
 .cine .r1.eclaire .phare .fond, .cine .r2.eclaire .phare .fond { -webkit-transform: scale(1.04); transform: scale(1.04); }
+.photo .toile { display: block; width: 100%; height: 100%; }
+/* Les photos du tableau sont des cartes en volume */
+.m4 .zone { -webkit-perspective: 14rem; perspective: 14rem; }
+@-webkit-keyframes poser { from { opacity: 0; -webkit-transform: rotateY(-100deg) translateZ(3rem); } 60% { opacity: 1; } to { opacity: 1; -webkit-transform: none; } }
+@keyframes poser { from { opacity: 0; transform: rotateY(-100deg) translateZ(3rem); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.cine .tableau.vu .case { -webkit-animation-duration: .85s; animation-duration: .85s; }
+.cine .eclaire .phare .fond { -webkit-transform: perspective(9rem) translateZ(.8rem) rotateY(-9deg) rotateX(3deg); transform: perspective(9rem) translateZ(.8rem) rotateY(-9deg) rotateX(3deg); box-shadow: 0 0 0 .05rem #ffe08a, .12rem .1rem 0 .03rem #7a4d12, .3rem .35rem .6rem rgba(0,0,0,.9), 0 0 .6rem .12rem rgba(255,190,70,.7); }
+.cine .r1.eclaire .phare .fond, .cine .r2.eclaire .phare .fond { -webkit-transform: perspective(14rem) translateZ(.5rem) rotateY(-6deg); transform: perspective(14rem) translateZ(.5rem) rotateY(-6deg); }

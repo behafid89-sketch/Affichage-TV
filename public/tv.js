@@ -133,8 +133,21 @@
     u.appendChild(el('span', 'cents', '€' + ('0' + x.prix % 100).slice(-2))); u.appendChild(el('span', 'par', texteUnite(x.unite)));
     p.appendChild(u); return p;
   }
-  function photoSeule(id) {
+  var relief = null, anime = null; // relief 3D (modèle 4) et la photo en mouvement
+  // Un relief à la fois, pour ne jamais figer une télé lente
+  var file = [], occupe = false;
+  function enFile(f) { file.push(f); if (!occupe) { occupe = true; setTimeout(vider1, 0); } }
+  function vider1() { var f = file.shift(); if (f) f(); if (file.length) setTimeout(vider1, 60); else occupe = false; }
+  function photoSeule(id, w, h) {
     var f = el('div', 'photo');
+    if (relief && w && id) {
+      var t = el('canvas', 'toile'); t.width = w; t.height = h;
+      charger(id, function () { enFile(function () {
+        try { if (relief && relief.dessiner(id, photos[id].image, t, 0, 0)) { f.appendChild(t); f.toile = { id: id, c: t }; classe(f, 'pleine', true); return; } } catch (e) { relief = null; }
+        f.style.backgroundImage = 'url(/photo/' + id + '.jpg)'; classe(f, 'pleine', true);
+      }); });
+      return f;
+    }
     if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + '.jpg)'; classe(f, 'pleine', true); });
     return f;
   }
@@ -177,7 +190,7 @@
       var e = el('div', 'case'), large = 100 / (MODELE === '3' ? max : rangs[a]), nom = el('div', 'nom');
       e.style.width = large + '%'; e.style.height = 100 / rangs.length + '%'; e.style.top = 100 / rangs.length * a + '%';
       e.style.left = (100 - large * rangs[a]) / 2 + large * b + '%';
-      var f = el('div', 'fond'); f.appendChild(photoSeule(x.photo)); e.appendChild(f);
+      var f = el('div', 'fond'); f.appendChild(photoSeule(x.photo, rangs.length > 2 ? 480 : 800, rangs.length > 2 ? 390 : 620)); e.appendChild(f);
       nom.appendChild(el('h2', x.nom.length > 16 ? 'long' : '', x.nom));
       if (x.detail) nom.appendChild(el('p', '', x.detail));
       e.appendChild(nom); e.appendChild(prixNu(x)); z.appendChild(e);
@@ -197,15 +210,15 @@
   function pageCinema(s) {
     var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0;
     for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
-    plan = [];
+    plan = []; file.length = 0;
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
     function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
     var o = ecran('ouverture');
-    if (v.length) o.appendChild(photoSeule(v[v.length - 1].photo));
+    if (v.length) o.appendChild(photoSeule(v[v.length - 1].photo, 1280, 720));
     o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait'));
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
-      e.appendChild(photoSeule(v[i].photo)); e.appendChild(el('div', 'ombre'));
+      e.appendChild(photoSeule(v[i].photo, 1248, 864)); e.appendChild(el('div', 'ombre'));
       c.appendChild(el('h2', v[i].nom.length > 13 ? 'long' : '', v[i].nom)); c.appendChild(el('div', 'trait'));
       if (v[i].ancien) c.appendChild(el('p', '', 'au lieu de ' + euros(v[i].ancien))); else if (v[i].detail) c.appendChild(el('p', '', v[i].detail));
       c.appendChild(prixNu(v[i])); e.appendChild(c);
@@ -215,7 +228,7 @@
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
     var rideau = el('div', 'rideau'); p.appendChild(rideau);
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
-    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); classe(scene, 'spectacle', k < ecrans.length - 1); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); animer(!lente && k < ecrans.length - 1 ? ecrans[k].querySelector('.photo') : null, 1); classe(scene, 'spectacle', k < ecrans.length - 1); }
     function passer(k) {
       classe(rideau, 'joue', false); void rideau.offsetWidth; classe(rideau, 'joue', true);
       plusTard(function () { montrer(k); }, 520);
@@ -226,11 +239,24 @@
     // La lumière passe d'un morceau à l'autre
     var tour = cases.length ? Math.max(500, Math.min(1500, (TABLEAU - 3600) / cases.length)) : 0;
     for (i = 0; i < cases.length; i++) (function (k) {
-      plusTard(function () { classe(z, 'eclaire', true); if (k) classe(cases[k - 1], 'phare', false); classe(cases[k], 'phare', true); }, t + tour * k);
+      plusTard(function () { classe(z, 'eclaire', true); if (k) classe(cases[k - 1], 'phare', false); classe(cases[k], 'phare', true); if (!lente) animer(cases[k].querySelector('.photo'), 1.25); }, t + tour * k);
     })(i);
-    plusTard(function () { classe(z, 'eclaire', false); if (cases.length) classe(cases[cases.length - 1], 'phare', false); }, t + tour * cases.length);
+    plusTard(function () { animer(null); classe(z, 'eclaire', false); if (cases.length) classe(cases[cases.length - 1], 'phare', false); }, t + tour * cases.length);
     return { noeud: p, ia: ia };
   }
+  function animer(f, force) { anime = f ? { f: f, force: force, t: 0, dernier: 0, debut: 0, images: 0 } : null; }
+  function boucleRelief(t) {
+    if (!relief) return;
+    requestAnimationFrame(boucleRelief);
+    var a = anime;
+    if (!a || !a.f.toile || t - a.dernier < 30) return;
+    if (!a.debut) a.debut = t; else a.t += Math.min(.1, (t - a.dernier) / 1000);
+    a.dernier = t; a.images++;
+    try { relief.dessiner(a.f.toile.id, photos[a.f.toile.id].image, a.f.toile.c, a.t, a.force * Math.min(1, a.t * 1.5)); } catch (e) { anime = null; }
+    // Télé trop lente : on garde le relief, mais sans le mouvement
+    if (t - a.debut > 2500 && a.images / (t - a.debut) * 1000 < 7) { lente = true; anime = null; }
+  }
+  var lente = false;
   // Étincelles d'or ; elles s'arrêtent d'elles-mêmes si la télé est trop lente.
   function etincelles() {
     var c = el('canvas', 'etincelles'), W = c.width = 960, H = c.height = 540, x = c.getContext('2d'), g = el('canvas'), y, l = [], i, avant = 0, images = 0, debut = 0;
@@ -356,9 +382,15 @@
       setTimeout(function () { $('aide-plein').style.display = 'none'; }, 12000);
     }
   }
-  resterAllume();
-  var ancien = reprendre();
-  if (ancien && ancien.rayons) try { construire(ancien); } catch (e) { donnees = null; }
-  verifier();
+  function demarrer() {
+    resterAllume();
+    var ancien = reprendre();
+    if (ancien && ancien.rayons) try { construire(ancien); } catch (e) { donnees = null; }
+    verifier();
+  }
+  if (MODELE === '4' && window.requestAnimationFrame) {
+    var sc = el('script'), parti = false, partir = function () { if (parti) return; parti = true; try { relief = window.Relief ? window.Relief() : null; } catch (e) {} if (relief) requestAnimationFrame(boucleRelief); demarrer(); };
+    sc.onload = sc.onerror = partir; setTimeout(partir, 6000); sc.src = '/relief.js'; document.body.appendChild(sc);
+  } else demarrer();
   if ('serviceWorker' in navigator) try { navigator.serviceWorker.register('/tv-sw.js', { scope: '/tv' }).then(null, function () {}); } catch (e) {}
 })();
