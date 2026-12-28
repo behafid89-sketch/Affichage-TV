@@ -140,6 +140,12 @@
     return f;
   }
   // Photo entière dans un cadre d'or, jamais étirée au-delà de sa vraie taille : elle reste nette
+  // Trois faisceaux de projecteur qui balaient lentement la scène
+  function projecteurs() {
+    var p = el('div', 'projecteurs');
+    for (var i = 1; i < 4; i++) p.appendChild(el('div', 'faisceau f' + i));
+    return p;
+  }
   function photoNette(id) {
     var b = el('div', 'vitrine'), f = el('div', 'tirage'), i = el('img');
     charger(id, function () {
@@ -148,7 +154,7 @@
       f.style.width = w + 'rem'; f.style.height = h + 'rem'; f.style.left = (10.4 - w) / 2 + 'rem'; f.style.top = (8.5 - h) / 2 + 'rem';
       i.src = '/photo/' + id + '.jpg'; classe(f, 'pleine', true);
     });
-    f.appendChild(i); b.appendChild(f); return b;
+    f.appendChild(i); f.appendChild(el('div', 'lustre')); b.appendChild(f); return b;
   }
   function largeur(id) { var p = photos[id]; return p && p.pret ? p.image.naturalWidth : 0; }
   function pageModele(s) {
@@ -256,7 +262,7 @@
       try { var ok = film.e.play(); if (ok && ok['catch']) ok['catch'](function () {}); } catch (e) {}
     }
     var g1 = el('img', 'grand-logo'), g2 = el('img', 'halal'); g1.src = '/logo-grand.png'; g2.src = '/halal.png';
-    b.appendChild(g1); b.appendChild(el('div', 'trait')); b.appendChild(g2);
+    b.appendChild(projecteurs()); b.appendChild(g1); b.appendChild(el('div', 'trait')); b.appendChild(g2);
     p.appendChild(a); p.appendChild(b);
     classe(scene, 'spectacle', true); classe(scene, 'debut', true);
     if (feu) feu.mettre(null, 1);
@@ -271,23 +277,20 @@
     plan = [];
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
     function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
-    var o = ecran('ouverture');
+    var o = ecran('ouverture'); o.appendChild(projecteurs());
     o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait')); var ha = el('img', 'halal'); ha.src = '/halal.png'; o.appendChild(ha);
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
-      e.appendChild(photoNette(v[i].photo)); e.appendChild(el('div', 'ombre'));
+      e.appendChild(projecteurs()); e.appendChild(photoNette(v[i].photo)); e.appendChild(el('div', 'ombre'));
       c.appendChild(el('h2', v[i].nom.length > 13 ? 'long' : '', v[i].nom)); c.appendChild(el('div', 'trait'));
       if (v[i].ancien) c.appendChild(el('p', '', 'au lieu de ' + euros(v[i].ancien))); else if (v[i].detail) c.appendChild(el('p', '', v[i].detail));
       c.appendChild(prixNu(v[i])); e.appendChild(c);
     }
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
     var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre));
-    // Le menu des rayons, s'il y a la place, et la barre d'or qui avance
-    if (s.titre.length <= 10 && donnees.rayons.length < 8) {
-      var menu = el('div', 'menu');
-      for (i = 0; i < donnees.rayons.length; i++) menu.appendChild(el('span', donnees.rayons[i].nom === s.titre ? 'ici' : '', donnees.rayons[i].nom));
-      tete.appendChild(menu);
-    }
+    // Le rayon qui vient ensuite, et la barre d'or qui avance
+    for (i = 0; i < donnees.rayons.length; i++) if (donnees.rayons[i].nom === s.titre) break;
+    if (donnees.rayons.length > 1 && s.titre.length <= 12) tete.appendChild(el('div', 'suite', 'À suivre : ' + donnees.rayons[(i + 1) % donnees.rayons.length].nom));
     var avance = el('div', 'avance'); avance.style.webkitAnimationDuration = avance.style.animationDuration = dureeTableau(s) / 1000 + 's';
     m.appendChild(tete); m.appendChild(z); m.appendChild(avance);
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
@@ -312,7 +315,7 @@
     var p = el('div', 'modele cine'), e = el('div', 'ecran plein promo vu'), c = el('div', 'legende'), f;
     for (var i = 0; i < plan.length; i++) clearTimeout(plan[i]);
     plan = []; f = photoNette(o.photo);
-    e.appendChild(f); e.appendChild(el('div', 'ombre'));
+    e.appendChild(projecteurs()); e.appendChild(f); e.appendChild(el('div', 'ombre'));
     c.appendChild(el('div', 'ruban', 'Promotion')); c.appendChild(el('h2', o.titre.length > 13 ? 'long' : '', o.titre)); c.appendChild(el('div', 'trait'));
     if (o.detail) c.appendChild(el('p', '', o.detail));
     if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }

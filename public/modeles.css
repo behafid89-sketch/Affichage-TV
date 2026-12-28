@@ -258,3 +258,32 @@
 .cine .vu .avance { -webkit-animation: avancer 15s linear both; animation: avancer 15s linear both; }
 @-webkit-keyframes avancer { from { -webkit-transform: scaleX(0); } to { -webkit-transform: scaleX(1); } }
 @keyframes avancer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Éclairage */
+.cine .suite { position: absolute; left: 8.95rem; top: .42rem; font: 400 .42rem/.5rem Marcellus, Georgia, serif; color: #ffe3b0; white-space: nowrap; }
+.cine .ouverture { background: #16040a radial-gradient(ellipse at 50% 42%, #d0203c 0, #8a0d22 34%, #3f0612 64%, #16040a 100%); }
+.cine .plein { background: #16040a radial-gradient(ellipse at 69% 44%, #d9233f 0, #97102a 32%, #470714 62%, #16040a 100%); }
+.projecteurs { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.faisceau { position: absolute; top: -1.6rem; width: 5.6rem; height: 13.5rem; margin-left: -2.8rem; -webkit-transform-origin: 50% 0; transform-origin: 50% 0; background: url(/faisceau.png) 0 0/100% 100% no-repeat; }
+.f1 { left: 3rem; } .f2 { left: 13.3rem; } .f3 { left: 17.6rem; }
+.vu .f1 { -webkit-animation: faisceauA 7s ease-in-out infinite alternate; animation: faisceauA 7s ease-in-out infinite alternate; }
+.vu .f2 { -webkit-animation: faisceauB 9s ease-in-out infinite alternate; animation: faisceauB 9s ease-in-out infinite alternate; }
+.vu .f3 { -webkit-animation: faisceauA 8s ease-in-out infinite alternate-reverse; animation: faisceauA 8s ease-in-out infinite alternate-reverse; }
+.cine .legende:before { background: radial-gradient(ellipse at 42% 50%, rgba(22,3,8,.9) 0, rgba(22,3,8,.72) 45%, rgba(22,3,8,0) 72%); }
+/* Le cadre : l'or prend la lumière et un éclat traverse la photo */
+.tirage { border-color: #ffd978; box-shadow: 0 0 0 .05rem #1a0508, 0 0 0 .075rem #d9a03c, 0 0 1.1rem .22rem rgba(255,190,90,.6), .22rem .3rem .7rem .05rem rgba(0,0,0,.6); overflow: visible; }
+.lustre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.lustre:after, .cine .phare .fond .photo:after { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 28%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,250,235,.6) 50%, rgba(255,255,255,0)); -webkit-transform: translateX(-160%) skewX(-18deg); transform: translateX(-160%) skewX(-18deg); }
+.vu .lustre:after { -webkit-animation: eclat 1.3s 1.4s ease-in-out both; animation: eclat 1.3s 1.4s ease-in-out both; }
+.cine .phare .fond .photo:after { -webkit-animation: eclat .8s .1s ease-in-out both; animation: eclat .8s .1s ease-in-out both; }
+/* Page des prix : photos lumineuses, seul le bas est ombré pour lire le prix */
+.m4 .fond:after { height: 60%; background: linear-gradient(rgba(12,3,5,0), rgba(12,3,5,.72) 42%, rgba(12,3,5,.94)); }
+.cine .tableau .photo.pleine { -webkit-filter: brightness(1.08) saturate(1.12) contrast(1.03); filter: brightness(1.08) saturate(1.12) contrast(1.03); }
+.cine .eclaire .fond:before { opacity: 0; }
+.cine .tete { background: linear-gradient(#e0213d, #b3122a 55%, #7d0a19); }
+@-webkit-keyframes faisceauA { from { -webkit-transform: rotate(-15deg); } to { -webkit-transform: rotate(13deg); } }
+@keyframes faisceauA { from { transform: rotate(-15deg); } to { transform: rotate(13deg); } }
+@-webkit-keyframes faisceauB { from { -webkit-transform: rotate(17deg); } to { -webkit-transform: rotate(-9deg); } }
+@keyframes faisceauB { from { transform: rotate(17deg); } to { transform: rotate(-9deg); } }
+@-webkit-keyframes eclat { from { -webkit-transform: translateX(-160%) skewX(-18deg); } to { -webkit-transform: translateX(480%) skewX(-18deg); } }
+@keyframes eclat { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(480%) skewX(-18deg); } }
