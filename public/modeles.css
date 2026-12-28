@@ -219,16 +219,16 @@
 @-webkit-keyframes trancher { from { -webkit-transform: translateX(-11rem); } to { -webkit-transform: translateX(25rem); } }
 @keyframes trancher { from { transform: translateX(-11rem); } to { transform: translateX(25rem); } }
 
-/* Viande halal : en grand à l'ouverture, puis toujours en haut de l'écran */
+/* « Halal » en calligraphie arabe : en grand à l'ouverture, puis toujours en haut de l'écran */
 #halal { display: none; }
-.m4 #halal { display: block; position: absolute; z-index: 3; left: 6.15rem; top: .37rem; padding: 0 .24rem; height: .54rem; line-height: .5rem; font-size: .36rem; font-weight: 800; white-space: nowrap; color: #ffe08a; border: .025rem solid #f3cd6b; background: rgba(20,3,6,.45); }
-.m4.spectacle #halal { left: auto; right: .75rem; top: .34rem; font-size: .42rem; height: .62rem; line-height: .57rem; }
+.m4 #halal { display: block; position: absolute; z-index: 3; left: 6.25rem; top: .19rem; width: 1.91rem; height: .9rem; }
+.m4.spectacle #halal { left: auto; right: .75rem; top: .13rem; }
 .m4.debut #halal { display: none; }
-.cine .halal { position: absolute; left: 0; right: 0; top: 7.75rem; text-align: center; font: 800 .95rem/1.1rem Hanken, Arial, sans-serif; color: #ffe9a6; text-shadow: 0 0 .06rem #000, 0 0 .2rem #000, 0 .04rem .4rem #000, 0 0 .6rem #000; }
+.cine .ouverture h1 { top: 1.6rem; }
+.cine .ouverture .trait { top: 5.7rem; }
+.cine .ouverture .feu { height: 52%; }
+.cine .halal { position: absolute; left: 50%; top: 6.1rem; width: 4.67rem; height: 2.2rem; margin-left: -2.33rem; }
 .cine .vu .halal { -webkit-animation: paraitre .7s 1s ease-out both; animation: paraitre .7s 1s ease-out both; }
+.cine .vu.ouverture .halal { opacity: 1; }
 @-webkit-keyframes paraitre { from { opacity: 0; -webkit-transform: translateY(.5rem); } to { opacity: 1; -webkit-transform: none; } }
 @keyframes paraitre { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; transform: none; } }
-.cine .ouverture h1 { top: 2rem; }
-.cine .ouverture .trait { top: 6.1rem; }
-.cine .halal { top: 6.35rem; font-size: 1.05rem; line-height: 1.2rem; }
-.cine .ouverture .feu { height: 58%; }

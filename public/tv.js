@@ -214,7 +214,7 @@
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
     function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
     var o = ecran('ouverture');
-    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait')); o.appendChild(el('div', 'halal', 'Viande halal'));
+    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait')); var ha = el('img', 'halal'); ha.src = '/halal.png'; o.appendChild(ha);
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
       e.appendChild(photoNette(v[i].photo)); e.appendChild(el('div', 'ombre'));
