@@ -195,3 +195,4 @@
 .etincelles { -webkit-transition: opacity .5s; transition: opacity .5s; opacity: 0; }
 .spectacle .etincelles { opacity: 1; }
 .m4.avec-message .feu { bottom: .6rem; }
+.vitrine { z-index: 2; }
