@@ -610,7 +610,7 @@ async function traiter(req, res) {
   if (p === '/healthz') return envoyer(res, 200, { ok: true, base: pret });
   if (p === '/' && lecture) { res.writeHead(302, { Location: '/tv' }); return res.end(); }
   if (lecture && PAGES[p]) return envoyer(res, 200, fichiers.get(PAGES[p]).corps, TYPES['.html'], { 'Cache-Control': 'no-cache' });
-  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|woff2|png|jpg)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
+  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|woff2|png|jpg|bin)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
 
   if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
 
