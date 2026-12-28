@@ -1,0 +1,50 @@
+@font-face { font-family: Abril; src: url(/abril.woff2) format("woff2"); }
+@font-face { font-family: Marcellus; src: url(/marcellus.ttf); }
+@font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
+html, body { margin: 0; height: 100%; background: #080103; overflow: hidden; cursor: none; }
+#ecran { position: absolute; left: 50%; top: 50%; width: 19.2rem; height: 10.8rem; margin: -5.4rem 0 0 -9.6rem; overflow: hidden; font: 400 .3rem/1 Hanken, Arial, sans-serif; color: #ffe3a8; }
+#gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+h1, h2, p { margin: 0; font-weight: 400; }
+#tete { position: absolute; left: 0; right: 0; top: 0; height: 1.27rem; background: #1c070b radial-gradient(ellipse at 50% 0, #ee2a44 0, #a31026 40%, #480a16 76%, #1c070b 100%); border-bottom: .04rem solid #e6b95a; -webkit-transform: translateY(-1.5rem); transform: translateY(-1.5rem); -webkit-transition: -webkit-transform .8s cubic-bezier(.2,.9,.3,1); transition: transform .8s cubic-bezier(.2,.9,.3,1); }
+.grille #tete { -webkit-transform: none; transform: none; }
+.or, #rayon { color: #f3cd6b; background: -webkit-linear-gradient(top, #fff3c4 8%, #f6c955 48%, #d08e1d 62%, #f3c65b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+#rayon { position: absolute; right: .45rem; top: .02rem; font: 400 .96rem/1.2rem Abril, Georgia, serif; white-space: nowrap; }
+#suite { position: absolute; left: 8.75rem; top: .77rem; font: 400 .34rem/.42rem Marcellus, Georgia, serif; white-space: nowrap; }
+#avance { position: absolute; left: 0; bottom: -.05rem; width: 100%; height: .06rem; background: linear-gradient(90deg, #d99a22, #fff3bf); -webkit-transform: scaleX(0); transform: scaleX(0); -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
+#logo { position: absolute; left: .45rem; top: .1rem; width: 5.2rem; height: 1.097rem; }
+#halal { position: absolute; left: 17rem; top: .2rem; width: 1.91rem; height: .9rem; -webkit-transition: left .8s; transition: left .8s; }
+.grille #halal { left: 6.25rem; }
+.enseigne #logo, .enseigne #halal { visibility: hidden; }
+#horloge { position: absolute; left: 6.6rem; top: .16rem; width: 6rem; text-align: center; white-space: nowrap; }
+#horloge b { display: block; font: 800 .74rem/.76rem Hanken, Arial, sans-serif; color: #ffd978; }
+#horloge span { font: 400 .36rem/.42rem Marcellus, Georgia, serif; color: #fff1d6; }
+.grille #horloge { left: 8.75rem; top: .07rem; width: auto; text-align: left; }
+.grille #horloge b { display: inline; font-size: .56rem; line-height: .62rem; } .grille #horloge span { margin-left: .2rem; font-size: .29rem; }
+#titre { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font: 400 3rem/1 Abril, Georgia, serif; }
+.ombre { text-shadow: .03rem 0 0 #0b0204, -.03rem 0 0 #0b0204, 0 .03rem 0 #0b0204, 0 -.03rem 0 #0b0204, 0 0 .12rem #0b0204; }
+#fiche { position: absolute; left: 12.35rem; width: 6.6rem; bottom: 5.55rem; }
+#fiche h2 { font: 400 1.12rem/1.2rem Abril, Georgia, serif; color: #ff3044; }
+#fiche h2.long { font-size: .86rem; line-height: .94rem; }
+#fiche i { display: block; width: 5.9rem; height: .05rem; margin-top: .16rem; background: linear-gradient(90deg, #b97f22, #ffe9a6, #b97f22); }
+#detail { position: absolute; left: 12.35rem; top: 8.5rem; width: 6.6rem; font-size: .4rem; line-height: .5rem; }
+#detail s, .case s { color: #ff8b7e; } #ruban { display: inline-block; padding: .02rem .3rem .06rem; margin-bottom: .1rem; background: #d81c38; border: .03rem solid #f3cd6b; color: #fff3c4; font: 400 .5rem/.62rem Abril, Georgia, serif; }
+.gprix { position: absolute; left: 12.35rem; top: 5.4rem; white-space: nowrap; }
+.gprix .e { position: absolute; left: 0; top: 0; font: 800 3rem/3rem Hanken, Arial, sans-serif; } .gprix .c { position: absolute; top: .12rem; font: 800 1.4rem/1 Hanken, Arial, sans-serif; } .gprix .u { position: absolute; top: 1.72rem; font: 600 .62rem/.8rem Hanken, Arial, sans-serif; }
+.fondu { opacity: 0; -webkit-transition: opacity .45s; transition: opacity .45s; } .fondu.vu { opacity: 1; }
+.case { position: absolute; opacity: 0; -webkit-transform: translateX(-.4rem); transform: translateX(-.4rem); -webkit-transition: opacity .4s, -webkit-transform .4s; transition: opacity .4s, transform .4s; }
+.case.vu { opacity: 1; -webkit-transform: none; transform: none; }
+.case h2 { position: absolute; left: .18rem; font-weight: 800; color: #ff3346; }
+.case .prix { position: absolute; left: .17rem; white-space: nowrap; font-weight: 800; -webkit-transform-origin: 0 100%; transform-origin: 0 100%; -webkit-transition: -webkit-transform .4s cubic-bezier(.2,1.5,.4,1); transition: transform .4s cubic-bezier(.2,1.5,.4,1); }
+.case .prix span { display: inline-block; vertical-align: top; } .case .u { font-weight: 600; color: #ffe3a8; }
+.case.phare .prix { -webkit-transform: scale(1.13); transform: scale(1.13); }
+.case p { position: absolute; right: .2rem; font-weight: 600; text-align: right; }
+.case b { position: absolute; width: .5rem; height: .5rem; border: 0 solid #ffcd64; -webkit-transition: width .3s, height .3s, border-color .3s; transition: width .3s, height .3s, border-color .3s; }
+.case .a { left: 0; top: 0; border-width: .035rem 0 0 .035rem; } .case .b { right: 0; top: 0; border-width: .035rem .035rem 0 0; } .case .d { left: 0; bottom: 0; border-width: 0 0 .035rem .035rem; } .case .f { right: 0; bottom: 0; border-width: 0 .035rem .035rem 0; }
+.case.phare b { width: 1.1rem; height: 1.1rem; border-color: #fff6d8; }
+#grand { position: absolute; left: 2.6rem; top: 2.1rem; width: 14rem; height: 2.953rem; opacity: 0; } #ghalal { position: absolute; left: 7.26rem; top: 6.1rem; width: 4.67rem; height: 2.2rem; opacity: 0; }
+#grand, #ghalal { -webkit-transition: opacity .6s; transition: opacity .6s; } #grand.vu, #ghalal.vu { opacity: 1; }
+#message { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: .6rem; text-align: center; font: 600 .36rem/.58rem Hanken, Arial, sans-serif; color: #fff1d6; background: #7d0a19; border-top: .03rem solid #e6b95a; box-sizing: border-box; white-space: nowrap; overflow: hidden; }
+#attente { position: absolute; left: 0; right: 0; bottom: 1rem; text-align: center; font-size: .36rem; }
+#aide { display: none; position: absolute; left: 6.8rem; right: 6.8rem; bottom: .2rem; padding: .1rem; text-align: center; background: #ecd9a4; color: #2a1206; font-size: .26rem; }
+#mesure { position: absolute; right: .1rem; bottom: .05rem; font-size: .2rem; color: rgba(255,227,168,.55); }
+.p1, .p2, .p3 { position: absolute; opacity: 0; font-family: Abril; } .p2 { font: 800 1rem Hanken; } .p3 { font-family: Marcellus; }

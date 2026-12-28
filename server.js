@@ -6,6 +6,8 @@ const crypto = require('crypto');
 const { promisify } = require('util');
 const { Pool } = require('pg');
 const sharp = require('sharp');
+const { spawn } = require('child_process');
+const HOLO = 1; // à augmenter avec VERSION de hologramme.js : les photos sont refaites
 const { detourer, VERSION } = require('./decoupe');
 const { CATALOGUE, cle, consignePhoto } = require('./catalogue');
 sharp.cache(false); sharp.concurrency(1);
@@ -43,6 +45,7 @@ let pret = false;
 let panne = 'Démarrage en cours';
 let secret = null;
 let cache = null;
+const futur = { vue: 0, ips: '', ua: '' };
 const tele = { vue: 0, ua: '', plein: false };
 const q = (sql, p) => pool.query(sql, p);
 
@@ -73,6 +76,8 @@ alter table ${S}.photos add column if not exists origine text not null default '
 alter table ${S}.photos add column if not exists etat text not null default 'ok'; -- 'proposition' : à valider
 alter table ${S}.photos add column if not exists detoure bytea;
 alter table ${S}.photos add column if not exists decoupe jsonb; -- null : à examiner, {l,h,c} : fond blanc enlevé, sans l : photo gardée telle quelle
+alter table ${S}.photos add column if not exists holo bytea;
+alter table ${S}.photos add column if not exists holo_info jsonb; -- viande isolée pour l'écran du futur ; sans l : photo gardée entière
 create index if not exists photos_produit on ${S}.photos(produit_id);
 update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null;
 alter table ${S}.photos enable row level security;
@@ -123,9 +128,9 @@ async function preparer() {
   secret = await lire('secret');
   await charger();
   await nettoyerPhotos();
-  await relireDecoupes();
+  await relireDecoupes(); await relireHolos();
   pret = true; panne = '';
-  remplir(); decouper();
+  remplir(); decouper().then(preparerHolos);
 }
 
 // Ajoute les produits du catalogue qui manquent. Sans prix, ils n'apparaissent pas sur la télévision.
@@ -184,6 +189,44 @@ async function decouper() {
   } catch (e) { console.error('Détourage :', e.message); } finally { decoupage = false; }
 }
 
+/* ---------- Écran du futur : chaque viande isolée par un petit réseau de neurones, dans un processus à part ---------- */
+let holos = new Map(), enHolo = false;
+async function relireHolos() {
+  const r = await q(`select id,holo_info from ${S}.photos where holo_info ? 'l'`);
+  holos = new Map(r.rows.map((f) => [f.id, f.holo_info]));
+}
+const isoler = (photo) => new Promise((ok, ko) => {
+  const p = spawn(process.execPath, ['--max-old-space-size=100', path.join(__dirname, 'hologramme.js')], { stdio: ['pipe', 'pipe', 'pipe'], env: { PATH: process.env.PATH, MALLOC_ARENA_MAX: '1' } });
+  const l = []; let err = ''; const g = setTimeout(() => p.kill('SIGKILL'), 120e3);
+  p.stdout.on('data', (c) => l.push(c)); p.stderr.on('data', (c) => { err = (err + c).slice(-300); }); p.stdin.on('error', () => {});
+  p.on('error', ko); p.on('close', (code) => {
+    clearTimeout(g); const b = Buffer.concat(l), i = b.indexOf(10);
+    if (code !== 0 || i < 0) return ko(new Error(err || 'arrêt ' + code));
+    ok({ info: JSON.parse(b.toString('utf8', 0, i)), image: b.length > i + 1 ? b.subarray(i + 1) : null });
+  });
+  p.stdin.end(photo);
+});
+async function preparerHolos() {
+  if (enHolo || decoupage || !pret) return;
+  enHolo = true; let faites = 0;
+  try {
+    for (;;) {
+      const r = await q(`select id,donnees from ${S}.photos f where (holo_info is null or coalesce((holo_info->>'v')::int,0)<>${HOLO}) and (exists (select 1 from ${S}.produits where photo_id=f.id) or exists (select 1 from ${S}.promotions where photo_id=f.id)) limit 1`);
+      if (!r.rows[0]) break;
+      const id = r.rows[0].id;
+      // Notée comme faite AVANT : si la mémoire manque et que le site redémarre, on ne recommence pas la même en boucle.
+      await q(`update ${S}.photos set holo=null,holo_info=$2 where id=$1`, [id, JSON.stringify({ v: HOLO, essai: true })]);
+      try {
+        const d = await isoler(r.rows[0].donnees);
+        await q(`update ${S}.photos set holo=$2,holo_info=$3 where id=$1`, [id, d.image, JSON.stringify(d.info)]);
+      } catch (e) { console.error('Hologramme :', e.message); }
+      if (++faites % 6 === 0) await relireHolos();
+      await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    if (faites) await relireHolos();
+  } catch (e) { console.error('Hologramme :', e.message); } finally { enHolo = false; }
+}
+
 // Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
 const nettoyerPhotos = () => q(`delete from ${S}.photos f where cree < now() - interval '1 day' and produit_id is null
   and not exists (select 1 from ${S}.produits where photo_id=f.id)
@@ -205,8 +248,8 @@ const soigner = (t) => String(t || '').replace(/[A-Za-zÀ-ÿœŒ]+/g, (m) => {
 }).replace(/'/g, '’');
 const soignerDetail = (t) => /^\s*esp\.?\s*$/i.test(t || '') ? 'Espagne' : soigner(t);
 
-function vueTele(c, jour, coupes) {
-  const forme = (id) => { const f = id && coupes && coupes.get(id); return f ? { decoupe: f } : {}; };
+function vueTele(c, jour, coupes, holos) {
+  const forme = (id) => { const f = id && coupes && coupes.get(id); const h = id && holos && holos.get(id); return Object.assign(f ? { decoupe: f } : {}, h ? { holo: h.v, forme: +(h.h / h.l).toFixed(3) } : {}); };
   const actives = c.promotions.filter((o) => enCours(o, jour));
   const parProduit = new Map(c.produits.map((p) => [p.id, p]));
   const promoDe = new Map();
@@ -265,7 +308,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascr
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
 const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css'].map((f) => fichiers.get(f).corps)));
-const PAGES = { '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
+const FUTUR = empreinte(Buffer.concat(['/futur.html', '/futur.js', '/futur.css'].map((f) => fichiers.get(f).corps)));
+const PAGES = { '/futur': '/futur.html', '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
 
 const SECU = {
   'X-Affichage': '1', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -570,6 +614,11 @@ async function traiter(req, res) {
 
   if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
 
+  if (p === '/api/futur' && lecture) {
+    if (u.searchParams.has('ips')) { futur.vue = Date.now(); futur.ips = String(u.searchParams.get('ips')).slice(0, 60); futur.ua = String(req.headers['user-agent'] || '').slice(0, 300); }
+    const d = vueTele(cache, jourParis(), null, holos), v = empreinte(JSON.stringify(d));
+    return envoyer(res, 200, Object.assign({ v, build: FUTUR, heure: heureParis(), reste: enHolo }, u.searchParams.get('v') === v ? {} : d));
+  }
   if (p === '/api/tv' && lecture) {
     if (!u.searchParams.has('apercu')) { tele.vue = Date.now(); tele.ua = String(req.headers['user-agent'] || '').slice(0, 300); tele.plein = u.searchParams.get('plein') === '1'; }
     const d = vueTele(cache, jourParis(), decoupes);
@@ -582,6 +631,12 @@ async function traiter(req, res) {
     const r = await q(`select donnees from ${S}.photos where id=$1`, [ph[1]]);
     if (!r.rows[0]) throw new Erreur(404, 'Photo introuvable.');
     return envoyer(res, 200, r.rows[0].donnees, 'image/jpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
+  }
+  const ho = /^\/photo\/([a-f0-9]{32})-h\d+\.webp$/.exec(p);
+  if (ho && lecture) {
+    const r = await q(`select holo from ${S}.photos where id=$1`, [ho[1]]);
+    if (!r.rows[0] || !r.rows[0].holo) throw new Erreur(404, 'Photo introuvable.');
+    return envoyer(res, 200, r.rows[0].holo, 'image/webp', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
   const de = /^\/photo\/([a-f0-9]{32})(?:-\d+)?\.webp$/.exec(p);
   if (de && lecture) {
@@ -627,7 +682,7 @@ async function lancer() {
 if (require.main === module) {
   serveur.listen(PORT, () => console.log('Affichage prêt sur le port ' + PORT));
   lancer();
-  setInterval(() => { if (pret) charger().then(decouper).catch((e) => console.error('Relecture :', e.message)); }, 60e3);
+  setInterval(() => { if (pret) charger().then(decouper).then(preparerHolos).catch((e) => console.error('Relecture :', e.message)); }, 60e3);
   setInterval(() => { if (pret) nettoyerPhotos().catch(() => {}); }, 6 * 3600e3);
   process.on('SIGTERM', () => { serveur.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); });
 }
