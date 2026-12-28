@@ -73,6 +73,8 @@
     for (i = pages; i > 0; i--) { t.push(Math.ceil(n / i)); n -= Math.ceil(n / i); }
     return t;
   }
+  // Lignes équilibrées : 14 donne 5 + 4 + 5, 10 donne 3 + 4 + 3.
+  var LIGNES = { 7: [4, 3], 8: [4, 4], 9: [3, 3, 3], 10: [3, 4, 3], 11: [4, 3, 4], 12: [4, 4, 4], 13: [4, 5, 4], 14: [5, 4, 5], 15: [5, 5, 5] };
   function construire(d) {
     var avant = scenes[nScene], rayons = d.rayons, i, j, k = 0;
     clearTimeout(minuterie);
@@ -102,7 +104,13 @@
       for (i = 0; i < s.pages; i++) pts.appendChild(el('i', i === s.page ? 'ici' : ''));
       p.appendChild(pts);
     }
-    var g = el('div', 'grille');
+    // Le sommaire : tous les rayons, celui qui est à l'écran en or
+    if (donnees.rayons.length > 1) {
+      var m = el('div', 'sommaire');
+      for (i = 0; i < donnees.rayons.length; i++) m.appendChild(el('span', donnees.rayons[i].nom === s.titre ? 'ici' : '', donnees.rayons[i].nom));
+      p.appendChild(m);
+    }
+    var g = el('div', 'grille'), lignes = LIGNES[n], fin = lignes ? lignes[0] : 0, rang = 0;
     for (i = 0; i < n; i++) {
       var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), f = cadre(x.photo), t = nomDansPhoto(x.nom);
       if (x.illustration) ia = true;
@@ -110,6 +118,7 @@
       else if (x.detail) t.appendChild(el('p', '', x.detail));
       f.appendChild(t); c.appendChild(f); c.appendChild(etiquette(x.prix, x.unite));
       g.appendChild(c);
+      if (i + 1 === fin && i + 1 < n) { g.appendChild(el('br')); fin += lignes[++rang]; }
     }
     p.appendChild(g);
     return { noeud: p, ia: ia };
