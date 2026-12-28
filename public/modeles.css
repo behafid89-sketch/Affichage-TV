@@ -1,0 +1,68 @@
+/* Modèles à l'essai : /tv?modele=1, 2 ou 3 */
+.modele .photo { top: 0; left: 0; right: 0; bottom: 0; }
+.modele .prix { color: #f3cd6b; white-space: nowrap; font-size: 0; }
+.modele .nom { position: static; padding: 0; max-width: none; }
+.modele h1 { position: absolute; color: #f3cd6b; white-space: nowrap; background: linear-gradient(#fff3bf 12%, #f6cf62 42%, #d99a22 60%, #ffe38c 88%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.modele .par { color: #ffe09a; }
+
+/* 1. Mosaïque : tout l'écran en photos, bandeau rouge laqué */
+.m1 #ardoise, .m2 #ardoise { top: 0; left: 0; right: 0; bottom: 0; border: 0; box-shadow: none; }
+.m1 #ardoise:after, .m2 #ardoise:after { display: none; }
+.m1 .plan, .m2 .plan { top: 0; left: 0; right: 0; bottom: 0; }
+.m1 #ardoise { background: #0b0708 linear-gradient(#c0162d, #8c0c1d 60%, #6a0814) 0 0/100% 1.3rem no-repeat; }
+.m1 #logo { left: .45rem; top: .1rem; width: 5.2rem; height: 1.097rem; }
+.m1 h1 { right: .45rem; top: .05rem; font-size: 1rem; line-height: 1.2rem; }
+.m1 .sommaire { left: 6.2rem; right: 5.4rem; top: .5rem; bottom: auto; }
+.m1 .sommaire span { color: #f0b9a8; } .m1 .sommaire .ici { color: #ffe08a; }
+.m1 .zone { position: absolute; top: 1.3rem; left: 0; right: 0; bottom: 0; border-top: .04rem solid #e0b04a; background: #c99a45; }
+.m1 .case { position: absolute; }
+.m1 .fond { position: absolute; top: 0; left: 0; right: .025rem; bottom: .025rem; background: #120c0d; overflow: hidden; }
+.m1 .fond:after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(rgba(8,3,4,0), rgba(8,3,4,.82) 55%, rgba(8,3,4,.96)); }
+.m1 .nom { position: absolute; top: auto; left: .2rem; bottom: .86rem; }
+.m1 .nom h2 { font-size: .4rem; line-height: .46rem; }
+.m1 .nom h2.long { font-size: .36rem; }
+.m1 .nom p { position: absolute; bottom: -.72rem; left: 2.35rem; }
+.m1 .prix { position: absolute; left: .18rem; bottom: .06rem; }
+.m1 .prix .entier { font-size: .92rem; line-height: .84rem; }
+.m1 .prix .sup { margin: .06rem 0 0 .05rem; } .m1 .prix .cents { font-size: .42rem; line-height: .43rem; } .m1 .prix .par { font-size: .21rem; line-height: .24rem; }
+.m1 .r2 .nom { bottom: 1.2rem; } .m1 .r2 .nom h2 { font-size: .58rem; line-height: .66rem; }
+.m1 .r2 .entier, .m1 .r1 .entier { font-size: 1.3rem; line-height: 1.2rem; } .m1 .r2 .cents, .m1 .r1 .cents { font-size: .6rem; line-height: .6rem; } .m1 .r2 .par, .m1 .r1 .par { font-size: .29rem; line-height: .34rem; }
+.m1 .r2 .nom p { bottom: -1.05rem; left: 3.2rem; }
+.m1 .r1 .nom { bottom: 1.3rem; } .m1 .r1 .nom h2 { font-size: .7rem; line-height: .8rem; }
+
+/* 2. Vedette : chaque morceau en très grand, toute la carte à droite */
+.m2 #logo { left: 12.25rem; top: .4rem; width: 6.5rem; height: 1.371rem; }
+.m2 h1 { left: 12.25rem; right: .45rem; top: 1.85rem; font-size: .95rem; line-height: 1.1rem; text-align: center; }
+.m2 .sommaire { display: none; }
+.m2 .heros { position: absolute; left: 0; top: 0; bottom: 0; width: 11.8rem; border-right: .05rem solid #e0b04a; overflow: hidden; background: #120c0d; }
+.m2 .vue { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; -webkit-transition: opacity .6s; transition: opacity .6s; }
+.m2 .vue.vu { opacity: 1; }
+.m2 .vue:after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(rgba(8,3,4,0), rgba(8,3,4,.85) 60%, rgba(8,3,4,.97)); }
+.m2 .legende { position: absolute; z-index: 1; left: .6rem; right: .6rem; bottom: .35rem; }
+.m2 .legende h2 { font: 800 1.15rem/1.25rem Hanken, Arial, sans-serif; color: #ff2a3a; text-shadow: 0 .03rem .12rem #000; }
+.m2 .legende p { position: absolute; right: 0; bottom: .3rem; font-size: .42rem; color: #ffe09a; }
+.m2 .prix .entier { font-size: 2.4rem; line-height: 2.2rem; } .m2 .prix .sup { margin: .28rem 0 0 .16rem; } .m2 .prix .cents { font-size: 1.05rem; line-height: 1.05rem; } .m2 .prix .par { font-size: .46rem; line-height: .56rem; }
+.m2 .liste { position: absolute; left: 12.1rem; right: .3rem; top: 3.15rem; }
+.m2 .ligne { position: relative; box-sizing: border-box; padding: 0 .22rem; border-bottom: .01rem solid #57401c; white-space: nowrap; }
+.m2 .ligne b { font-weight: 600; color: #f6ead2; }
+.m2 .ligne i { position: absolute; right: .22rem; top: 0; font-style: normal; font-weight: 800; color: #f3cd6b; }
+.m2 .ligne.ici { background: #b3122a; background: linear-gradient(#c5182f, #920d1f); }
+.m2 .ligne.ici b { font-weight: 800; color: #fff; } .m2 .ligne.ici i { color: #ffe08a; }
+
+/* 3. Médaillons : photos rondes cerclées d'or, prix dans un sceau rouge */
+.m3 h1 { right: .42rem; top: .15rem; font-size: 1.12rem; line-height: 1.35rem; }
+.m3 .zone { position: absolute; top: 1.42rem; left: .5rem; right: .5rem; bottom: .5rem; text-align: center; }
+.m3 .case { position: absolute; }
+.m3 .fond { position: absolute; left: 50%; top: .04rem; overflow: hidden; border-radius: 50%; border: .05rem solid #e0b04a; box-shadow: 0 0 0 .04rem #14090b, 0 0 0 .055rem #8a6a2c, 0 0 .5rem rgba(190,20,40,.55); }
+.m3 .photo.pleine { border-radius: 50%; }
+.m3 .prix { position: absolute; left: 50%; box-sizing: border-box; border-radius: 50%; border: .03rem solid #f0c865; background: #9c0f22; background: radial-gradient(circle at 40% 30%, #d01c36, #8c0c1d 70%); text-align: center; box-shadow: 0 .06rem .14rem rgba(0,0,0,.6); }
+.m3 .prix .entier, .m3 .prix .cents { background: none; -webkit-text-fill-color: #ffe08a; }
+.m3 .nom { position: absolute; top: auto; left: 0; right: 0; bottom: 0; text-align: center; }
+.m3 .nom h2 { font-size: .34rem; line-height: .4rem; } .m3 .nom h2.long { font-size: .32rem; } .m3 .nom p { position: absolute; left: 0; right: 0; bottom: .4rem; font-size: .2rem; }
+.m3 .r3 .fond { width: 2.06rem; height: 2.06rem; margin-left: -1.08rem; }
+.m3 .r3 .prix { width: 1.24rem; height: 1.24rem; margin-left: .36rem; top: .92rem; padding-top: .28rem; }
+.m3 .r3 .entier { font-size: .6rem; line-height: .6rem; } .m3 .r3 .sup { margin: .04rem 0 0 .02rem; } .m3 .r3 .cents { font-size: .27rem; line-height: .3rem; } .m3 .r3 .par { font-size: .15rem; line-height: .2rem; }
+.m3 .r2 .fond { width: 3.2rem; height: 3.2rem; margin-left: -1.65rem; } .m3 .r1 .fond { width: 5.6rem; height: 5.6rem; margin-left: -2.85rem; top: .6rem; }
+.m3 .r2 .prix, .m3 .r1 .prix { width: 1.75rem; height: 1.75rem; margin-left: .62rem; top: 1.55rem; padding-top: .4rem; } .m3 .r1 .prix { margin-left: 1.4rem; top: 4.2rem; }
+.m3 .r2 .entier, .m3 .r1 .entier { font-size: .86rem; line-height: .86rem; } .m3 .r2 .sup, .m3 .r1 .sup { margin: .06rem 0 0 .03rem; } .m3 .r2 .cents, .m3 .r1 .cents { font-size: .38rem; line-height: .42rem; } .m3 .r2 .par, .m3 .r1 .par { font-size: .2rem; line-height: .26rem; }
+.m3 .r2 .nom h2, .m3 .r1 .nom h2 { font-size: .48rem; line-height: .56rem; } .m3 .r1 .nom { bottom: 1rem; }

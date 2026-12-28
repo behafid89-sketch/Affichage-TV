@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var APERCU = location.search.indexOf('apercu') >= 0;
+  var MODELE = (/[?&]modele=([1-3])/.exec(location.search) || [])[1]; // essais de style : /tv?modele=1
   var RYTHME = 5000;          // vérification des prix toutes les 5 secondes
   var racine = document.documentElement;
   var scene = $('scene');
@@ -123,6 +124,62 @@
     p.appendChild(g);
     return { noeud: p, ia: ia };
   }
+  /* --- Modèles à l'essai : 1 mosaïque, 2 vedette, 3 médaillons --- */
+  var RANGS = [0, [1], [2], [3], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4], [4, 5, 4], [5, 4, 5], [5, 5, 5]];
+  var defile;
+  function prixNu(x) {
+    var p = el('div', 'prix' + (x.ancien ? ' en-promo' : '')), u = el('span', 'sup');
+    p.appendChild(el('span', 'entier', String(Math.floor(x.prix / 100))));
+    u.appendChild(el('span', 'cents', '€' + ('0' + x.prix % 100).slice(-2))); u.appendChild(el('span', 'par', texteUnite(x.unite)));
+    p.appendChild(u); return p;
+  }
+  function photoSeule(id) {
+    var f = el('div', 'photo');
+    if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + '.jpg)'; classe(f, 'pleine', true); });
+    return f;
+  }
+  function pageModele(s) {
+    var l = s.produits, n = l.length, p = el('div', 'modele'), i, x, ia = false;
+    p.appendChild(el('h1', '', s.titre));
+    var m = el('div', 'sommaire');
+    for (i = 0; i < donnees.rayons.length; i++) m.appendChild(el('span', donnees.rayons[i].nom === s.titre ? 'ici' : '', donnees.rayons[i].nom));
+    p.appendChild(m);
+    for (i = 0; i < n; i++) if (l[i].illustration) ia = true;
+    if (MODELE === '2') {
+      var g = el('div', 'liste'), h = el('div', 'heros'), vues = [], lignes = [], k = -1;
+      for (i = 0; i < n; i++) {
+        x = l[i];
+        var v = el('div', 'vue'), c = el('div', 'legende'), q = el('div', 'ligne');
+        v.appendChild(photoSeule(x.photo)); c.appendChild(el('h2', '', x.nom));
+        if (x.detail) c.appendChild(el('p', '', x.detail));
+        c.appendChild(prixNu(x)); v.appendChild(c); h.appendChild(v); vues.push(v);
+        q.appendChild(el('b', '', x.nom)); q.appendChild(el('i', '', euros(x.prix)));
+        q.style.height = q.style.lineHeight = Math.min(.72, 7.1 / n) + 'rem'; q.style.fontSize = Math.min(.46, 4.9 / n) + 'rem';
+        g.appendChild(q); lignes.push(q);
+      }
+      clearInterval(defile);
+      (function avancer() {
+        if (k >= 0) { classe(vues[k], 'vu', false); classe(lignes[k], 'ici', false); }
+        k = (k + 1) % n; classe(vues[k], 'vu', true); classe(lignes[k], 'ici', true);
+        if (!defile || k === 0) { clearInterval(defile); defile = setInterval(avancer, 2600); }
+      })();
+      p.appendChild(h); p.appendChild(g);
+      return { noeud: p, ia: ia };
+    }
+    var rangs = RANGS[n], z = el('div', 'zone r' + rangs.length), a, b, t = 0, max = Math.max.apply(null, rangs);
+    for (a = 0; a < rangs.length; a++) for (b = 0; b < rangs[a]; b++) {
+      x = l[t++];
+      var e = el('div', 'case'), large = 100 / (MODELE === '1' ? rangs[a] : max), nom = el('div', 'nom');
+      e.style.width = large + '%'; e.style.height = 100 / rangs.length + '%'; e.style.top = 100 / rangs.length * a + '%';
+      e.style.left = (100 - large * rangs[a]) / 2 + large * b + '%';
+      var f = el('div', 'fond'); f.appendChild(photoSeule(x.photo)); e.appendChild(f);
+      nom.appendChild(el('h2', x.nom.length > 16 ? 'long' : '', x.nom));
+      if (x.detail) nom.appendChild(el('p', '', x.detail));
+      e.appendChild(nom); e.appendChild(prixNu(x)); z.appendChild(e);
+    }
+    p.appendChild(z);
+    return { noeud: p, ia: ia };
+  }
   function pagePromo(o) {
     var p = el('div', 'offre'), t = el('div', 'texte');
     var f = cadre(o.photo); f.appendChild(nomDansPhoto(o.titre)); p.appendChild(f);
@@ -136,13 +193,13 @@
     return { noeud: p, ia: o.illustration };
   }
   function jouer() {
-    var s = scenes[nScene], page = s.promo ? pagePromo(s.promo) : pageRayon(s), avant = plans[devant];
+    var s = scenes[nScene], page = s.promo ? pagePromo(s.promo) : MODELE ? pageModele(s) : pageRayon(s), avant = plans[devant];
     devant = 1 - devant;
     vider(plans[devant]); plans[devant].appendChild(page.noeud);
     classe(plans[devant], 'vu', true); classe(avant, 'vu', false);
     $('mention').style.display = page.ia ? 'block' : 'none';
     // La durée réglée vaut pour 6 produits ; une page plus remplie reste plus longtemps.
-    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
+    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === '2' ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
     // Charge les photos de la page suivante pendant que celle-ci est affichée.
     var n = scenes[(nScene + 1) % scenes.length], l = n.promo ? [n.promo] : n.produits;
     for (var i = 0; i < l.length; i++) charger(l[i].photo);
@@ -206,6 +263,7 @@
     try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
   }
 
+  if (MODELE) { var css = el('link'); css.rel = 'stylesheet'; css.href = '/modeles.css'; document.getElementsByTagName('head')[0].appendChild(css); classe(scene, 'm' + MODELE, true); }
   taille();
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });
