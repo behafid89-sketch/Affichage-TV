@@ -85,6 +85,10 @@
     if (avant) for (i = 0; i < scenes.length; i++) if (scenes[i].cle === avant.cle) { nScene = i; break; }
     jouer();
   }
+  // Le nom du morceau, en rouge, sur un cartouche clair dans le coin de la photo
+  function nomDansPhoto(nom) {
+    var t = el('div', 'nom'); t.appendChild(el('h2', nom.length > 16 ? 'long' : '', nom)); return t;
+  }
   function pageRayon(s) {
     var n = s.produits.length, p = el('div', 'rayon nb' + n), i, ia = false;
     p.appendChild(el('h1', '', s.titre));
@@ -95,13 +99,11 @@
     }
     var g = el('div', 'grille');
     for (i = 0; i < n; i++) {
-      var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), t = el('div', 'nom' + (x.ancien || x.detail ? ' avec-detail' : ''));
+      var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), f = cadre(x.photo), t = nomDansPhoto(x.nom);
       if (x.illustration) ia = true;
-      c.appendChild(cadre(x.photo));
-      t.appendChild(el('h2', x.nom.length > 13 ? 'long' : x.nom.length > 10 ? 'moyen' : '', x.nom));
-      if (x.ancien) { var a = el('p', 'avant', 'au lieu de '); a.appendChild(el('s', '', euros(x.ancien))); t.appendChild(a); }
+      if (x.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(x.ancien))); t.appendChild(a); }
       else if (x.detail) t.appendChild(el('p', '', x.detail));
-      c.appendChild(t); c.appendChild(etiquette(x.prix, x.unite));
+      f.appendChild(t); c.appendChild(f); c.appendChild(etiquette(x.prix, x.unite));
       g.appendChild(c);
     }
     p.appendChild(g);
@@ -109,9 +111,8 @@
   }
   function pagePromo(o) {
     var p = el('div', 'offre'), t = el('div', 'texte');
-    p.appendChild(cadre(o.photo));
+    var f = cadre(o.photo); f.appendChild(nomDansPhoto(o.titre)); p.appendChild(f);
     t.appendChild(el('div', 'ruban', 'Promotion'));
-    t.appendChild(el('h2', o.titre.length > 16 ? 'long' : '', o.titre));
     if (o.detail) t.appendChild(el('p', '', o.detail));
     var b = el('div', 'bas');
     if (o.ancien) { var a = el('div', 'avant', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); b.appendChild(a); }
