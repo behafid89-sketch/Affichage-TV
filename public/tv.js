@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var APERCU = location.search.indexOf('apercu') >= 0;
-  var MODELE = (/[?&]modele=([1-3])/.exec(location.search) || [])[1]; // essais de style : /tv?modele=1
+  var MODELE = (/[?&]modele=([1-4])/.exec(location.search) || [])[1]; // essais de style : /tv?modele=1
   var RYTHME = 5000;          // vérification des prix toutes les 5 secondes
   var racine = document.documentElement;
   var scene = $('scene');
@@ -139,6 +139,7 @@
     return f;
   }
   function pageModele(s) {
+    if (MODELE === '4') return pageCinema(s);
     var l = s.produits, n = l.length, p = el('div', 'modele'), i, x, ia = false;
     p.appendChild(el('h1', '', s.titre));
     var m = el('div', 'sommaire');
@@ -166,10 +167,14 @@
       p.appendChild(h); p.appendChild(g);
       return { noeud: p, ia: ia };
     }
-    var rangs = RANGS[n], z = el('div', 'zone r' + rangs.length), a, b, t = 0, max = Math.max.apply(null, rangs);
+    p.appendChild(mosaique(l, p));
+    return { noeud: p, ia: ia };
+  }
+  function mosaique(l) {
+    var n = l.length, x, rangs = RANGS[n], z = el('div', 'zone r' + rangs.length), a, b, t = 0, max = Math.max.apply(null, rangs);
     for (a = 0; a < rangs.length; a++) for (b = 0; b < rangs[a]; b++) {
       x = l[t++];
-      var e = el('div', 'case'), large = 100 / (MODELE === '1' ? rangs[a] : max), nom = el('div', 'nom');
+      var e = el('div', 'case'), large = 100 / (MODELE === '3' ? max : rangs[a]), nom = el('div', 'nom');
       e.style.width = large + '%'; e.style.height = 100 / rangs.length + '%'; e.style.top = 100 / rangs.length * a + '%';
       e.style.left = (100 - large * rangs[a]) / 2 + large * b + '%';
       var f = el('div', 'fond'); f.appendChild(photoSeule(x.photo)); e.appendChild(f);
@@ -177,8 +182,83 @@
       if (x.detail) nom.appendChild(el('p', '', x.detail));
       e.appendChild(nom); e.appendChild(prixNu(x)); z.appendChild(e);
     }
-    p.appendChild(z);
+    return z;
+  }
+
+  /* --- Modèle 4, cinéma : ouverture du rayon, trois vedettes plein écran, puis toute la mosaïque --- */
+  var OUVERTURE = 3400, VEDETTE = 3900, TABLEAU = 15000, plan = [];
+  function vedettes(l) {
+    var v = [], i;
+    for (i = 0; i < l.length; i++) if (l[i].photo) v.push(l[i]);
+    v.sort(function (a, b) { return (b.ancien ? 1 : 0) - (a.ancien ? 1 : 0) || b.prix - a.prix; });
+    return v.slice(0, 3);
+  }
+  function dureeCinema(s) { return (OUVERTURE + VEDETTE * vedettes(s.produits).length + TABLEAU) / 1000; }
+  function pageCinema(s) {
+    var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0;
+    for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
+    plan = [];
+    for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
+    function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
+    var o = ecran('ouverture');
+    if (v.length) o.appendChild(photoSeule(v[v.length - 1].photo));
+    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait'));
+    for (i = 0; i < v.length; i++) {
+      var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
+      e.appendChild(photoSeule(v[i].photo)); e.appendChild(el('div', 'ombre'));
+      c.appendChild(el('h2', v[i].nom.length > 13 ? 'long' : '', v[i].nom)); c.appendChild(el('div', 'trait'));
+      if (v[i].ancien) c.appendChild(el('p', '', 'au lieu de ' + euros(v[i].ancien))); else if (v[i].detail) c.appendChild(el('p', '', v[i].detail));
+      c.appendChild(prixNu(v[i])); e.appendChild(c);
+    }
+    var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
+    var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre)); m.appendChild(tete); m.appendChild(z);
+    for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
+    var rideau = el('div', 'rideau'); p.appendChild(rideau);
+    function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); classe(scene, 'spectacle', k < ecrans.length - 1); }
+    function passer(k) {
+      classe(rideau, 'joue', false); void rideau.offsetWidth; classe(rideau, 'joue', true);
+      plusTard(function () { montrer(k); }, 520);
+    }
+    montrer(0); t = OUVERTURE;
+    for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 520); })(i, t); t += VEDETTE; }
+    t = OUVERTURE + VEDETTE * v.length + 2600;
+    // La lumière passe d'un morceau à l'autre
+    var tour = cases.length ? Math.max(500, Math.min(1500, (TABLEAU - 3600) / cases.length)) : 0;
+    for (i = 0; i < cases.length; i++) (function (k) {
+      plusTard(function () { classe(z, 'eclaire', true); if (k) classe(cases[k - 1], 'phare', false); classe(cases[k], 'phare', true); }, t + tour * k);
+    })(i);
+    plusTard(function () { classe(z, 'eclaire', false); if (cases.length) classe(cases[cases.length - 1], 'phare', false); }, t + tour * cases.length);
     return { noeud: p, ia: ia };
+  }
+  // Étincelles d'or ; elles s'arrêtent d'elles-mêmes si la télé est trop lente.
+  function etincelles() {
+    var c = el('canvas', 'etincelles'), W = c.width = 960, H = c.height = 540, x = c.getContext('2d'), g = el('canvas'), y, l = [], i, avant = 0, images = 0, debut = 0;
+    if (!x || !window.requestAnimationFrame) return;
+    g.width = g.height = 32; y = g.getContext('2d');
+    var d = y.createRadialGradient(16, 16, 0, 16, 16, 16);
+    d.addColorStop(0, 'rgba(255,240,190,1)'); d.addColorStop(.25, 'rgba(255,190,70,.85)'); d.addColorStop(1, 'rgba(255,90,20,0)');
+    y.fillStyle = d; y.fillRect(0, 0, 32, 32);
+    function naitre(q, n) { q.x = Math.random() * W; q.y = n ? Math.random() * H : H + 10; q.v = 14 + Math.random() * 46; q.r = 2 + Math.random() * 7; q.p = Math.random() * 6.3; return q; }
+    for (i = 0; i < 46; i++) l.push(naitre({}, true));
+    scene.appendChild(c);
+    (function dessiner(t) {
+      if (!c.parentNode) return;
+      requestAnimationFrame(dessiner);
+      if (!t) return;
+      if (!debut) debut = avant = t;
+      images++;
+      if (t - debut > 8000) { if (images / (t - debut) * 1000 < 16) { scene.removeChild(c); return; } debut = t; images = 0; }
+      if (t - avant < 30) return;
+      var s = Math.min(.1, (t - avant) / 1000); avant = t;
+      x.clearRect(0, 0, W, H);
+      for (var i = 0; i < l.length; i++) {
+        var q = l[i]; q.y -= q.v * s; q.p += s * 2; q.x += Math.sin(q.p) * 14 * s;
+        if (q.y < -10) naitre(q);
+        x.globalAlpha = Math.max(0, Math.min(1, q.y / H * 1.5)) * (.45 + .55 * Math.abs(Math.sin(q.p * 1.7)));
+        x.drawImage(g, q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+      }
+    })();
   }
   function pagePromo(o) {
     var p = el('div', 'offre'), t = el('div', 'texte');
@@ -199,7 +279,7 @@
     classe(plans[devant], 'vu', true); classe(avant, 'vu', false);
     $('mention').style.display = page.ia ? 'block' : 'none';
     // La durée réglée vaut pour 6 produits ; une page plus remplie reste plus longtemps.
-    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === '2' ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
+    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === '4' ? dureeCinema(s) : MODELE === '2' ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
     // Charge les photos de la page suivante pendant que celle-ci est affichée.
     var n = scenes[(nScene + 1) % scenes.length], l = n.promo ? [n.promo] : n.produits;
     for (var i = 0; i < l.length; i++) charger(l[i].photo);
@@ -263,7 +343,7 @@
     try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
   }
 
-  if (MODELE) { var css = el('link'); css.rel = 'stylesheet'; css.href = '/modeles.css'; document.getElementsByTagName('head')[0].appendChild(css); classe(scene, 'm' + MODELE, true); }
+  if (MODELE) { var css = el('link'); css.rel = 'stylesheet'; css.href = '/modeles.css'; document.getElementsByTagName('head')[0].appendChild(css); classe(scene, 'm' + MODELE, true); if (MODELE === '4') etincelles(); }
   taille();
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });
