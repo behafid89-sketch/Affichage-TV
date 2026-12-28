@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var racine = document.documentElement, ecran = $('ecran'), toile = $('gl');
-  var TEST = /[?&]t=/.test(location.search), VUE = /[?&]ips=0/.test(location.search);
+  var TEST = /[?&]t=/.test(location.search), APERCU = /[?&]apercu=/.test(location.search), VUE = APERCU || /[?&]ips=0/.test(location.search), MESURE = /[?&]mesure/.test(location.search);
   function $(id) { return document.getElementById(id); }
   function el(b, c, t) { var e = document.createElement(b); if (c) e.className = c; if (t != null) e.appendChild(document.createTextNode(t)); return e; }
   function classe(e, n, oui) { var c = (' ' + e.className + ' ').replace(' ' + n + ' ', ' '); if (oui) c += n; c = c.replace(/^\s+|\s+$/g, ''); if (e.className !== c) e.className = c; }
@@ -26,14 +26,14 @@
   /* ---------- Puce graphique ---------- */
   var gl = null, opt = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' };
   try { gl = toile.getContext('webgl', opt) || toile.getContext('experimental-webgl', opt); } catch (e) {}
-  if (!gl) { racine.style.fontSize = (window.innerWidth || 1920) / 19.2 + 'px'; ecrire($('attente'), 'Cet écran ne peut pas afficher la version du futur. Retour à l’écran habituel…'); setTimeout(function () { location.replace('/tv'); }, 9000); return; }
+  if (!gl) { racine.style.fontSize = (window.innerWidth || 1920) / 19.2 + 'px'; ecrire($('attente'), 'Cet écran ne peut pas afficher la version du futur. Retour à l’écran habituel…'); setTimeout(function () { location.replace('/tv-ancien' + location.search); }, APERCU ? 0 : 5000); return; }
   toile.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 2000); });
   var ECH = 1, FIN = 1; // définition de l'image et part des points affichés : baissées si la télé est trop lente
 
   function programme(v, f) {
     function s(t, c) { var o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
     var p = gl.createProgram(), i, n, u = {}, a = {};
-    gl.attachShader(p, s(gl.VERTEX_SHADER, v)); gl.attachShader(p, s(gl.FRAGMENT_SHADER, 'precision mediump float;\n' + f)); gl.linkProgram(p);
+    gl.attachShader(p, s(gl.VERTEX_SHADER, v)); gl.attachShader(p, s(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' + f)); gl.linkProgram(p);
     for (i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { var x = gl.getActiveUniform(p, i).name; u[x] = gl.getUniformLocation(p, x); }
     for (i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i < n; i++) { var y = gl.getActiveAttrib(p, i).name; a[y] = gl.getAttribLocation(p, y); }
     return { p: p, u: u, a: a };
@@ -56,7 +56,7 @@
     'vec3 r=c.rgb*uLu;float g=vU.x+vU.y*.25-uGl;r+=c.a*vec3(1.,.95,.84)*.6*smoothstep(.13,0.,abs(g));if(uRev<1.)r+=c.a*vec3(1.,.75,.4)*smoothstep(.09,0.,uRev-vU.y)*.8;float a=uAl;if(uRf>.5)a*=.2*(1.-vU.y);gl_FragColor=vec4(r*a,c.a*a);}');
   // Lumière : socle, cône, anneau, onde, fond, selon uM
   var pLum = programme(TETE + 'attribute vec2 aQ;uniform vec4 uB;varying vec2 vU;void main(){vU=aQ;gl_Position=P(uB.xy+aQ*uB.zw);}',
-    'precision mediump float;varying vec2 vU;uniform float uM,uT,uA,uE;' +
+    'varying vec2 vU;uniform float uM,uT,uA,uE;' +
     'float arc(float r,float R,float w){return smoothstep(w,w*.45,abs(r-R));}float tr(float a,float n,float p){return smoothstep(.0,.03,fract(a*n)-p);}' +
     'void main(){vec2 p=vU*2.-1.;vec3 c=vec3(0.);float al=0.;' +
     'if(uM<.5){float r=length(p)*1.18,a=atan(p.y,p.x)/6.28318+.5;vec3 o=vec3(1.,.8,.42),b=vec3(1.,.24,.3);' +
@@ -88,7 +88,7 @@
   function lumiere(m, x, y, w, h, t, a, e) {
     if (a <= 0.004) return;
     gl.useProgram(pLum.p); gl.bindBuffer(gl.ARRAY_BUFFER, CARRE); attributs(pLum, [['aQ', 2, 2, 0]]);
-    gl.uniform4f(pLum.u.uB, x, y, w, h); gl.uniform1f(pLum.u.uM, m); gl.uniform1f(pLum.u.uT, t); gl.uniform1f(pLum.u.uA, a); gl.uniform1f(pLum.u.uE, e || 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform4f(pLum.u.uB, x, y, w, h); gl.uniform1f(pLum.u.uM, m); gl.uniform1f(pLum.u.uT, t % 100); gl.uniform1f(pLum.u.uA, a); gl.uniform1f(pLum.u.uE, e || 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function sol(hz, h, a, t) {
     if (a <= 0.01) return;
@@ -169,6 +169,7 @@
     o.annuler = function () { mort = true; jeter(o); };
     function suite() { if (mort) return; var f = travail.shift(); if (f) { f(); setTimeout(suite, TEST ? 0 : 30); } else fini(o); }
     function chargee() { if (--attend === 0) suite(); }
+    if (s.type === 'film') { travail.push(function () {}); setTimeout(suite, 0); return o; }
     if (s.type === 'accueil') {
       attend = 2; var lo, ha; chargerImage('/logo-grand.png', function (i) { lo = i; chargee(); }); chargerImage('/halal.png', function (i) { ha = i; chargee(); });
       travail.push(function () {
@@ -221,6 +222,10 @@
   function monter(o) { // les textes
     var s = o.s, h = $('heros'), c = $('cases'), k; vider(h); vider(c);
     classe(ecran, 'grille', false); classe(ecran, 'enseigne', s.type === 'accueil');
+    classe(ecran, 'cinema', s.type === 'film'); $('mention').style.display = 'none';
+    if (s.type === 'film') { o.duree = film ? borne(film.duree, 1, 15) : 0; if (film) try { film.e.currentTime = 0; var pl = film.e.play(); if (pl && pl['catch']) pl['catch'](function () {}); } catch (e) {} return; }
+    if (film) try { film.e.pause(); } catch (e) {}
+    for (k = 0; k < o.pieces.length; k++) if (o.pieces[k].x.illustration) $('mention').style.display = 'block';
     classe($('grand'), 'vu', false); classe($('ghalal'), 'vu', false);
     if (s.type === 'accueil') { o.duree = 6.4; return; }
     ecrire($('rayon'), s.titre); $('rayon').style.fontSize = s.titre.length > 9 ? '.82rem' : '';
@@ -250,6 +255,7 @@
   var LUM = [1, 1, 1.05, 1.17, 1.3];
   function dessiner(o, t, T) { // t : temps dans la scène, T : temps général
     var s = o.s, k, p, u, lum = LUM[donnees.luminosite || 2], sortie = doux((t - o.duree + .9) / .9), G = s.type === 'rayon' ? doux((t - T_GRILLE + .3) / 1) : 0;
+    if (s.type === 'film') return;
     gl.viewport(0, 0, toile.width, toile.height);
     gl.disable(gl.BLEND); lumiere(4, 0, 0, 1920, 1080, T, 1); gl.enable(gl.BLEND);
     if (G < 1) sol(760, 320, 1 - G, T);
@@ -305,8 +311,16 @@
   function eclat(o, k, t) { return ((t - o.tour) / o.fois - k) * 2 - .3; }
 
   /* ---------- Enchaînement ---------- */
+  // La vidéo de la boucherie, si une vidéo a été envoyée ; illisible, elle est sautée
+  var film = null;
+  function preparerFilm(v) {
+    if (film && v && film.id === v.id) return; vider($('film')); film = null; if (!v) return;
+    var e = el('video'); e.muted = true; e.defaultMuted = true; e.loop = true; e.preload = 'auto'; e.setAttribute('muted', ''); e.setAttribute('playsinline', '');
+    var f = film = { id: v.id, duree: v.duree, e: e }; e.onerror = function () { if (film === f) { f.duree = 0; if (S && S.s.type === 'film') S.duree = 0; } }; e.src = '/video/' + v.id; $('film').appendChild(e);
+  }
   function construire(d) {
-    var r = d.rayons, i, j, k = 0; donnees = d; liste = [];
+    var r = d.rayons, i, j, k = 0; donnees = d; liste = []; preparerFilm(d.video);
+    if (r.length && d.video) liste.push({ type: 'film', cle: 'film' });
     if (r.length) liste.push({ type: 'accueil', cle: 'accueil' });
     for (i = 0; i < r.length; i++) {
       var l = r[i].produits, nb = Math.ceil(l.length / 15), q = Math.ceil(l.length / nb);
@@ -317,7 +331,12 @@
     ecrire($('message'), d.message); $('message').style.display = d.message ? 'block' : 'none';
     ecrire($('attente'), liste.length ? '' : 'Ouverture dans un instant');
     if (suivant) { suivant.annuler(); suivant = null; }
-    if (!S) lancer(TEST ? +(/[?&]scene=(\d+)/.exec(location.search) || [0, 0])[1] : 0); else prevoir();
+    if (!S) lancer(TEST ? +(/[?&]scene=(\d+)/.exec(location.search) || [0, 0])[1] : 0); else {
+      // On reprend là où on en est ; si un prix du rayon affiché a changé, il est rejoué tout de suite
+      var ici = S.s, n = -1; for (i = 0; i < liste.length; i++) if (liste[i].cle === ici.cle) { n = i; break; }
+      if (n >= 0 && ici.type === 'rayon' && JSON.stringify(liste[n].produits) !== JSON.stringify(ici.produits)) { S.presse = true; lancer(n); }
+      else { nScene = n >= 0 ? n : -1; prevoir(); }
+    }
   }
   function ajouterPromo(o) { liste.push({ type: 'promo', promo: true, cle: 'promo', titre: 'Promotion', fin: o.fin, produits: [{ nom: o.titre, detail: o.detail, prix: o.prix, ancien: o.ancien, unite: o.unite, photo: o.photo, holo: o.holo }] }); }
   function lancer(n) { if (!liste.length) return; nScene = n % liste.length; liste[nScene].passage = tour; suivant = preparer(liste[nScene], function (o) { suivant = o; o.ok = true; }); }
@@ -329,12 +348,13 @@
   function boucle() {
     requestAnimationFrame(boucle);
     var T = maintenant(), t = temps(T);
+    if (S && S.presse && suivant && suivant.ok) { S.presse = false; S.duree = Math.min(S.duree, t + .9); }
     if ((!S || t > S.duree) && suivant && suivant.ok) { changer(); t = 0; }
     if (!S || !donnees) return;
     dessiner(S, t, T % 3600);
     // Mesure : si la télé peine, moins de définition, puis moins de points
     images++; if (T - debut >= 3) {
-      if (debut && T - debut < 6) { ips = Math.round(images / (T - debut)); if (ips < 26) lents++; else lents = 0; if (lents >= 2) { lents = 0; if (ECH > .55) ECH -= .22; else if (FIN > .4) FIN -= .3; taille(); } if (!VUE) ecrire($('mesure'), ips + ' images/s · ' + toile.width + ' × ' + toile.height + (FIN < 1 ? ' · points ' + Math.round(FIN * 100) + ' %' : '')); }
+      if (debut && T - debut < 6) { ips = Math.round(images / (T - debut)); if (ips < 26) lents++; else lents = 0; if (lents >= 2) { lents = 0; if (ECH > .55) ECH -= .22; else if (FIN > .4) FIN -= .3; taille(); } if (MESURE) ecrire($('mesure'), ips + ' images/s · ' + toile.width + ' × ' + toile.height + (FIN < 1 ? ' · points ' + Math.round(FIN * 100) + ' %' : '')); }
       debut = T; images = 0;
     }
   }
@@ -352,23 +372,25 @@
     if (t + j !== affichee) { affichee = t + j; ecrire($('horloge').getElementsByTagName('b')[0], t); ecrire($('horloge').getElementsByTagName('span')[0], j); }
   }
   function plein() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  var echecs = 0;
   function verifier() {
-    var x = new XMLHttpRequest(), fait = false; function fin(ok) { if (fait) return; fait = true; clearTimeout(g); setTimeout(verifier, ok ? 6000 : 12000); } var g = setTimeout(function () { fin(false); try { x.abort(); } catch (e) {} }, 20000);
+    var x = new XMLHttpRequest(), fait = false; function fin(ok) { if (fait) return; fait = true; clearTimeout(g); echecs = ok ? 0 : echecs + 1; $('coupure').style.display = echecs >= 5 ? 'block' : 'none'; setTimeout(verifier, ok ? 5000 : 10000); } var g = setTimeout(function () { fin(false); try { x.abort(); } catch (e) {} }, 20000);
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || fait) return; var d = null; if (x.status === 200) try { d = JSON.parse(x.responseText); } catch (e) {}
       if (!d || !d.v) return fin(false);
       if (d.heure) { decalage = d.heure - new Date().getTime(); horloge(); }
       if (d.rayons) { try { localStorage.setItem('futur', x.responseText); } catch (e) {} if (!donnees || d.v !== donnees.v) construire(d); }
-      if (build && build !== d.build && !plein()) location.reload(); build = build || d.build; fin(true);
+      if (build && build !== d.build && (!plein() || new Date().getHours() < 6)) location.reload(); build = build || d.build; fin(true);
     };
-    x.open('GET', '/api/futur?v=' + (donnees ? donnees.v : '') + (VUE || !ips ? '' : '&ips=' + encodeURIComponent(ips + ' ' + toile.width + ' ' + FIN)) + '&n=' + new Date().getTime(), true); x.send();
+    x.open('GET', '/api/futur?v=' + (donnees ? donnees.v : '') + (VUE || !ips ? '' : '&ips=' + encodeURIComponent(ips + ' ' + toile.width + ' ' + FIN)) + (APERCU ? '&apercu=1' : '') + '&plein=' + (plein() ? 1 : 0) + '&n=' + new Date().getTime(), true); x.send();
   }
   function demanderPlein() { var f = racine.requestFullscreen || racine.webkitRequestFullscreen || racine.webkitRequestFullScreen; $('aide').style.display = 'none'; if (f && !plein()) try { var p = f.call(racine); if (p && p['catch']) p['catch'](function () {}); } catch (e) {} }
   document.addEventListener('click', demanderPlein); document.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 32) demanderPlein(); });
   taille(); window.addEventListener('resize', taille); horloge(); setInterval(horloge, 1000);
   function demarrer() {
     if (TEST) { window.futurTest = function (t) { if (!S && suivant && suivant.ok) changer(); if (S) dessiner(S, t, t + 3); return !!S; }; verifier(); return; }
-    $('aide').style.display = 'block'; setTimeout(function () { $('aide').style.display = 'none'; }, 12000);
+    if (!APERCU && 'serviceWorker' in navigator) try { navigator.serviceWorker.register('/tv-sw.js', { scope: '/tv' }).then(null, function () {}); } catch (e) {}
+    if (!APERCU) $('aide').style.display = 'block'; setTimeout(function () { $('aide').style.display = 'none'; }, 12000);
     try { var v = JSON.parse(localStorage.getItem('futur')); if (v && v.rayons) construire(v); } catch (e) {}
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
     verifier(); boucle();

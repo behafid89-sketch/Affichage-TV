@@ -45,8 +45,7 @@ let pret = false;
 let panne = 'Démarrage en cours';
 let secret = null;
 let cache = null;
-const futur = { vue: 0, ips: '', ua: '' };
-const tele = { vue: 0, ua: '', plein: false };
+const tele = { ips: '', vue: 0, ua: '', plein: false };
 const q = (sql, p) => pool.query(sql, p);
 
 const SCHEMA = `
@@ -158,7 +157,7 @@ async function charger() {
     q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
     q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
     lire('ecran'),
-    q(`select id,produit_id,origine,etat,decoupe from ${S}.photos where produit_id is not null order by cree,id`),
+    q(`select id,produit_id,origine,etat,decoupe,holo_info ? 'l' as isolee from ${S}.photos where produit_id is not null order by cree,id`),
     lire('ia'), lire('remplissage'),
     q(`select id,type,duree from ${S}.videos order by cree desc limit 1`)
   ]);
@@ -249,7 +248,8 @@ const soigner = (t) => String(t || '').replace(/[A-Za-zÀ-ÿœŒ]+/g, (m) => {
 const soignerDetail = (t) => /^\s*esp\.?\s*$/i.test(t || '') ? 'Espagne' : soigner(t);
 
 function vueTele(c, jour, coupes, holos) {
-  const forme = (id) => { const f = id && coupes && coupes.get(id); const h = id && holos && holos.get(id); return Object.assign(f ? { decoupe: f } : {}, h ? { holo: h.v, forme: +(h.h / h.l).toFixed(3) } : {}); };
+  const entieres = new Set((c.photos || []).filter((f) => f.decoupe && f.decoupe.non).map((f) => f.id)); // « Garder la photo entière »
+  const forme = (id) => { if (entieres.has(id)) return {}; const f = id && coupes && coupes.get(id); const h = id && holos && holos.get(id); return Object.assign(f ? { decoupe: f } : {}, h ? { holo: h.v, forme: +(h.h / h.l).toFixed(3) } : {}); };
   const actives = c.promotions.filter((o) => enCours(o, jour));
   const parProduit = new Map(c.produits.map((p) => [p.id, p]));
   const promoDe = new Map();
@@ -307,9 +307,9 @@ const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
-const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css'].map((f) => fichiers.get(f).corps)));
+const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css', '/modeles.css', '/futur.html'].map((f) => fichiers.get(f).corps)));
 const FUTUR = empreinte(Buffer.concat(['/futur.html', '/futur.js', '/futur.css'].map((f) => fichiers.get(f).corps)));
-const PAGES = { '/futur': '/futur.html', '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
+const PAGES = { '/tv': '/futur.html', '/futur': '/futur.html', '/tv-ancien': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html' };
 
 const SECU = {
   'X-Affichage': '1', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -615,7 +615,11 @@ async function traiter(req, res) {
   if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
 
   if (p === '/api/futur' && lecture) {
-    if (u.searchParams.has('ips')) { futur.vue = Date.now(); futur.ips = String(u.searchParams.get('ips')).slice(0, 60); futur.ua = String(req.headers['user-agent'] || '').slice(0, 300); }
+    if (!u.searchParams.has('apercu')) {
+      const ua = String(req.headers['user-agent'] || '').slice(0, 300), ips = String(u.searchParams.get('ips') || '').replace(/[^\d. x]/g, '').slice(0, 40);
+      if (ips && (ua !== tele.ua || !tele.ips)) console.log('Écran :', ips, '|', ua); // vitesse, définition, part des points
+      tele.vue = Date.now(); tele.ua = ua; tele.ips = ips; tele.plein = u.searchParams.get('plein') === '1';
+    }
     const d = vueTele(cache, jourParis(), null, holos), v = empreinte(JSON.stringify(d));
     return envoyer(res, 200, Object.assign({ v, build: FUTUR, heure: heureParis(), reste: enHolo }, u.searchParams.get('v') === v ? {} : d));
   }

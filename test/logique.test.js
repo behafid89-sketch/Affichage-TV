@@ -42,3 +42,10 @@ t('l’heure de Paris suit l’été et l’hiver', () => {
   a.equal(heureParis(new Date('2026-12-28T17:58:00Z')), Date.UTC(2026, 11, 28, 18, 58));
   a.equal(heureParis(new Date('2026-07-01T22:30:00Z')), Date.UTC(2026, 6, 2, 0, 30));
 });
+
+t('une photo gardée entière n’est pas isolée', () => {
+  const p = (id, photo) => ({ id, nom: 'X', detail: '', categorie_id: 1, prix: 100, unite: 'kg', photo_id: photo, visible: true });
+  const c = { categories: [{ id: 1, nom: 'R' }], produits: [p(1, 'a'), p(2, 'b')], promotions: [], reglages: {}, photos: [{ id: 'a', decoupe: { non: true } }, { id: 'b' }] };
+  const h = new Map([['a', { l: 2, h: 1, v: 1 }], ['b', { l: 2, h: 1, v: 1 }]]), r = vueTele(c, '2026-12-28', null, h).rayons[0].produits;
+  a.equal(r[0].holo, undefined); a.equal(r[1].holo, 1);
+});
