@@ -98,7 +98,7 @@
       var x = s.produits[i], c = el('div', 'produit' + (x.ancien ? ' en-promo' : '')), t = el('div', 'nom' + (x.ancien || x.detail ? ' avec-detail' : ''));
       if (x.illustration) ia = true;
       c.appendChild(cadre(x.photo));
-      t.appendChild(el('h2', x.nom.length > 15 ? 'long' : x.nom.length > 11 ? 'moyen' : '', x.nom));
+      t.appendChild(el('h2', x.nom.length > 13 ? 'long' : x.nom.length > 11 ? 'moyen' : '', x.nom));
       if (x.ancien) { var a = el('p', 'avant', 'au lieu de '); a.appendChild(el('s', '', euros(x.ancien))); t.appendChild(a); }
       else if (x.detail) t.appendChild(el('p', '', x.detail));
       c.appendChild(t); c.appendChild(etiquette(x.prix, x.unite));

@@ -28,7 +28,7 @@ s { text-decoration: line-through; }
 .photo.pleine { background-size: cover; opacity: 1; }
 .nom { position: absolute; left: .22rem; bottom: .06rem; width: 2.75rem; height: .84rem; }
 .nom h2 { position: absolute; left: 0; right: -.2rem; bottom: .12rem; font-size: .5rem; line-height: .58rem; }
-.nom h2.long { bottom: 0; right: -.12rem; font-size: .39rem; line-height: .42rem; }
+.nom h2.long { bottom: .04rem; right: -.12rem; font-size: .39rem; line-height: .42rem; }
 .nom h2.moyen { right: -.2rem; bottom: .14rem; font-size: .415rem; white-space: nowrap; }
 .nom p { position: absolute; left: 0; bottom: -.04rem; font-size: .25rem; line-height: .3rem; white-space: nowrap; color: #cfd3d3; }
 .avec-detail h2, .avec-detail h2.moyen { bottom: .24rem; }
