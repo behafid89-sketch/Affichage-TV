@@ -23,5 +23,5 @@ Le catalogue de départ et les descriptions d'images sont dans `catalogue.js`.
 
 ## Compatibilité
 
-L'écran est écrit en JavaScript ES5, sans CSS grid ni flexbox. Il a été exécuté sur les moteurs Chrome 53 (LG webOS 4, 2018), 66 et actuel.
+L'écran est écrit en JavaScript ES5, sans CSS grid ni flexbox (vitrine : un produit à la fois en grand, carte des prix du rayon à droite, offres entre deux rayons). Il a été exécuté sur les moteurs Chrome 53 (LG webOS 4, 2018), 66 et actuel.
 Tests : `npm test`.
