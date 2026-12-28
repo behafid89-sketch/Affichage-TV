@@ -297,7 +297,7 @@
     if (c.length) heros = c[(s.passage || 0) % Math.max(1, Math.min(4, bons))];
     for (a = 0; a < rangs.length; a++) for (b = 0; b < rangs[a]; b++) {
       W = 1920 / rangs[a]; var x = l[k];
-      o.pieces.push({ x: x, bx: b * W + 10, by: 131 + a * H + 9, bw: W - 20, bh: H - 18, cx: b * W + W / 2, sol: 131 + a * H + H * .71, cy: 131 + a * H + H * .378, W: W, H: H, r: 1, entiere: !x.holo }); k++;
+      o.pieces.push({ x: x, bx: b * W + 10, by: 131 + a * H + 9, bw: W - 20, bh: H - 18, cx: b * W + W / 2, sol: 131 + a * H + H * (rangs.length > 1 ? .71 : .67), cy: 131 + a * H + H * (rangs.length > 1 ? .378 : .44), W: W, H: H, r: 1, entiere: !x.holo }); k++;
     }
     o.heros = heros; o.rangs = rangs; o.H = H; attend = 1;
     for (k = 0; k < n; k++) if (l[k].photo) (function (p) { attend++; chargerImage(adresse(p.x), function (i) { pret(p, i); chargee(); }); })(o.pieces[k]);
@@ -341,16 +341,16 @@
     if (film) try { film.e.pause(); } catch (e) {}
     for (k = 0; k < o.pieces.length; k++) if (o.pieces[k].x.illustration) $('mention').style.display = 'block';
     classe($('grand'), 'vu', false); classe($('ghalal'), 'vu', false);
-    if (s.type === 'accueil') { o.duree = 6.4; return; }
+    if (s.type === 'accueil') { o.duree = 6.4; o.eBien = el('div', 'fondu', accueilDuMoment()); o.eBien.id = 'bienvenue'; h.appendChild(o.eBien); return; }
     ecrire($('rayon'), s.titre); $('rayon').style.fontSize = Math.min(.96, 9.6 / s.titre.length) + 'rem';
-    ecrire($('suite'), s.suite ? 'À suivre : ' + s.suite : '');
+    ecrire($('suite'), fermeture() || (s.suite ? 'À suivre : ' + s.suite : '')); classe($('suite'), 'ferme', !!fermeture());
     o.eTitre = el('h1', 'fondu or', s.titre); o.eTitre.id = 'titre'; o.eTitre.style.fontSize = o.corpsTitre + 'rem'; o.eTitre.style.top = 5.4 - o.corpsTitre * 0.8835 + 'rem'; h.appendChild(o.eTitre);
     var x = o.pieces[o.heros].x, f = el('div', 'fondu'); f.id = 'fiche';
     if (s.promo || x.ancien) { var ru = el('div', '', 'Promotion'); ru.id = 'ruban'; f.appendChild(ru); }
     f.appendChild(el('h2', 'ombre' + (x.nom.length > 12 ? ' long' : ''), x.nom)); f.appendChild(el('i')); h.appendChild(f); o.eFiche = f;
     var g = el('div', 'gprix fondu'), e = el('div', 'e or', String(Math.floor(x.prix / 100))), ce = el('div', 'c or', '€' + ('0' + x.prix % 100).slice(-2)), u = el('div', 'u', unite(x.unite));
     ce.style.left = o.wEntier / 100 + .14 + 'rem'; u.style.left = o.wEntier / 100 + .2 + 'rem'; g.appendChild(e); g.appendChild(ce); g.appendChild(u); h.appendChild(g); o.ePrix = g;
-    var d = el('div', 'fondu'); d.id = 'detail'; if (x.ancien) { d.appendChild(el('span', '', 'au lieu de ')); d.appendChild(el('s', '', euros(x.ancien))); } else if (x.detail) d.appendChild(el('span', '', x.detail)); if (s.fin) d.appendChild(el('div', '', 'Jusqu’au ' + dateFr(s.fin))); var co = conseil(x.nom); if (co) { co = el('div', '', co); co.id = 'conseil'; d.appendChild(co); } h.appendChild(d); o.eDetail = d;
+    var d = el('div', 'fondu'); d.id = 'detail'; if (x.ancien) { d.appendChild(el('span', '', 'au lieu de ')); d.appendChild(el('s', '', euros(x.ancien))); } else if (x.detail) d.appendChild(el('span', '', x.detail)); if (s.fin) d.appendChild(el('div', '', 'Jusqu’au ' + dateFr(s.fin))); var co = s.conseil || conseil(x.nom); if (co) { co = el('div', '', co); co.id = 'conseil'; d.appendChild(co); } h.appendChild(d); o.eDetail = d;
     if (!s.promo) for (k = 0; k < o.pieces.length; k++) {
       var p = o.pieces[k], q = el('div', 'case'), y = p.x, gros = Math.min(p.H / 475 * 1.24, p.W / 640 * 1.4, 1.25), nom = Math.min(gros * .48, (p.bw / 100 - .3) / (y.nom.length * .58)), deux = nom < gros * .34, n2; if (deux) nom = gros * .37;
       q.style.left = p.bx / 100 + 'rem'; q.style.top = p.by / 100 + 'rem'; q.style.width = p.bw / 100 + 'rem'; q.style.height = p.bh / 100 + 'rem';
@@ -379,7 +379,7 @@
 
     if (s.type === 'accueil') {
       u = (t - .2) / 2.1; socle(960, 960, 620, lent(t / .8) * (1 - sortie), T, 1);
-      classe($('grand'), 'vu', t > 2.1 && sortie < .05); classe($('ghalal'), 'vu', t > 2.3 && sortie < .05);
+      classe($('grand'), 'vu', t > 2.1 && sortie < .05); classe($('ghalal'), 'vu', t > 2.3 && sortie < .05); classe(o.eBien, 'vu', t > 2.7 && sortie < .05);
       feu(960, 800, 1150, 300, lent((t - 1.2) / 1.2) * (1 - sortie) * .9, T, 4); fumee(960, 800, 1150, 300, 420, lent((t - 1.8) / 1.5) * (1 - sortie) * .4, T, 2);
       if (o.enseigne) points(o.enseigne.b, o.enseigne.n, { cx: 0, cy: 0, w: 1000, f: u, t: T, s: 6, al: u < 0 ? 0 : 1 - .75 * doux((t - 2.1) / .8) + sortie * .6, d: sortie * 1.4 });
       onde(960, 960, t - 2.1, T); return;
@@ -450,10 +450,42 @@
     var e = el('video'); e.muted = true; e.defaultMuted = true; e.loop = true; e.preload = 'auto'; e.setAttribute('muted', ''); e.setAttribute('playsinline', '');
     var f = film = { id: v.id, duree: v.duree, e: e }; e.onerror = function () { if (film === f) { f.duree = 0; if (S && S.s.type === 'film') S.duree = 0; } }; e.src = '/video/' + v.id; $('film').appendChild(e);
   }
+  // L'écran regarde l'heure de Paris, le jour et la saison, puis choisit parmi les produits du moment. Il n'invente ni produit ni prix.
+  function maintenantParis() {
+    var f = /[?&]quand=(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(location.search); if (f) return new Date(Date.UTC(+f[1], f[2] - 1, +f[3], +f[4], +f[5]));
+    var n = new Date(); return decalage === null ? new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes())) : new Date(n.getTime() + decalage);
+  }
+  var IDEES = {
+    couscous: ['Couscous du vendredi', 'Pour un bon couscous', [/^collier d.agneau/, /^merguez nature/, /^cuisse de poulet/, /^souris d.agneau/]],
+    grill: ['Grillades du samedi', 'Pour une belle grillade', [/^entrec/, /^brochettes marin/, /^c[oô]telettes d.agneau/, /^merguez/]],
+    dimanche: ['Rôti du dimanche', 'Pour le repas en famille', [/^gigot/, /^poulet fermier/, /^quasi/, /^filet de b/]],
+    potaufeu: ['Idée pot-au-feu', 'Pour un pot-au-feu', [/^g[iî]te/, /^paleron/, /^queue de b/, /^jarret de b/]],
+    tajine: ['Idée tajine', 'Pour un bon tajine', [/^souris d.agneau/, /^collier d.agneau/, /^[eé]paule d.agneau/, /^cuisse de poulet/]],
+    enfants: ['Mercredi des enfants', 'Les enfants adorent', [/^steak hach/, /^filet de poulet/, /^pilon de poulet/, /^saucisses/]],
+    blanquette: ['Idée blanquette', 'Pour une blanquette', [/^collier de veau/, /^[eé]paule de veau/, /^jarret de veau/]],
+    rapide: ['Vite prêt ce soir', 'Prêt en quelques minutes', [/^bifteck/, /^steak hach/, /^filet de poulet/, /^filet de dinde/]],
+    ete: ['Idée barbecue', 'Pour le barbecue', [/^merguez/, /^brochettes/, /^c[oô]te filet/, /^ailes de poulet/]]
+  };
+  function quelleIdee(d) { // d : l'heure de Paris
+    var j = d.getUTCDay(), h = d.getUTCHours(), ete = d.getUTCMonth() > 3 && d.getUTCMonth() < 9;
+    if (j === 5) return 'couscous'; if (j === 6) return 'grill'; if (j === 0) return 'dimanche'; if (h >= 16) return ete ? 'ete' : 'rapide';
+    return j === 3 ? 'enfants' : ete ? 'ete' : j === 1 ? 'potaufeu' : j === 2 ? 'tajine' : 'blanquette';
+  }
+  function idee() {
+    var x = IDEES[quelleIdee(maintenantParis())], l = [], i, j, k, r = donnees.rayons; if (!r.length) return null;
+    for (k = 0; k < x[2].length; k++) cherche: for (i = 0; i < r.length; i++) for (j = 0; j < r[i].produits.length; j++) { var y = r[i].produits[j]; if (y.photo && x[2][k].test(y.nom.toLowerCase())) { l.push(y); break cherche; } }
+    return l.length < 3 ? null : { type: 'rayon', cle: 'idee', idee: true, titre: x[0], conseil: x[1], produits: l, suite: r[0].nom };
+  }
+  function accueilDuMoment() {
+    var d = maintenantParis(), h = d.getUTCHours(), m = d.getUTCMonth(), j = d.getUTCDate(); if (m === 0 && j < 8) return 'Bonne année ' + d.getUTCFullYear();
+    return h < 5 || h >= 18 ? 'Bonsoir et bienvenue' : h >= 12 && h < 14 ? 'Bon appétit' : 'Bonjour et bienvenue';
+  }
+  function fermeture() { var d = maintenantParis(), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return m >= 1170 && m < 1200 ? 'Nous fermons à 20 h' : ''; }
   function construire(d) {
     var r = d.rayons, i, j, k = 0; donnees = d; liste = []; preparerFilm(d.video);
     if (r.length && d.video) liste.push({ type: 'film', cle: 'film' });
     if (r.length) liste.push({ type: 'accueil', cle: 'accueil' });
+    var id = idee(); if (id) liste.push(id);
     for (i = 0; i < r.length; i++) {
       var l = r[i].produits, nb = Math.ceil(l.length / MAX), q = Math.ceil(l.length / nb);
       for (j = 0; j < nb; j++) liste.push({ type: 'rayon', cle: r[i].nom + j, titre: r[i].nom, produits: l.slice(j * q, j * q + q), suite: r.length > 1 ? r[(i + 1) % r.length].nom : '' });
@@ -471,7 +503,7 @@
     }
   }
   function ajouterPromo(o) { liste.push({ type: 'promo', promo: true, cle: 'promo', titre: 'Promotion', fin: o.fin, produits: [{ nom: o.titre, detail: o.detail, prix: o.prix, ancien: o.ancien, unite: o.unite, photo: o.photo, holo: o.holo }] }); }
-  function lancer(n) { if (!liste.length) return; nScene = n % liste.length; liste[nScene].passage = tour; suivant = preparer(liste[nScene], function (o) { suivant = o; o.ok = true; }); }
+  function lancer(n) { if (!liste.length) return; nScene = n % liste.length; if (liste[nScene].idee) { var id = idee(); if (id) liste[nScene] = id; } liste[nScene].passage = tour; suivant = preparer(liste[nScene], function (o) { suivant = o; o.ok = true; }); }
   function prevoir() { if (!liste.length || suivant) return; var n = (nScene + 1) % liste.length; if (n === 0) tour++; lancer(n); }
   function changer() { var v = S; S = suivant; suivant = null; monter(S); t0 = maintenant(); if (v) jeter(v); prevoir(); }
   function maintenant() { return (window.performance && performance.now ? performance.now() : new Date().getTime()) / 1000; }
@@ -499,7 +531,7 @@
   var decalage = null, affichee = '';
   function dateFr(s) { var m = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], a = s.split('-'); return (+a[2] === 1 ? '1er' : +a[2]) + ' ' + m[a[1] - 1]; }
   function horloge() {
-    var n = new Date(), d = decalage === null ? new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes())) : new Date(n.getTime() + decalage), t = ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
+    var d = maintenantParis(), t = ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2);
     var j = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][d.getUTCDay()] + ' ' + dateFr(d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate());
     if (t + j !== affichee) { affichee = t + j; ecrire($('horloge').getElementsByTagName('b')[0], t); ecrire($('horloge').getElementsByTagName('span')[0], j); }
   }

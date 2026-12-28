@@ -65,3 +65,5 @@ h1, h2, p { margin: 0; font-weight: 400; }
 #titre { -webkit-filter: drop-shadow(0 .05rem 0 #6d3a05) drop-shadow(0 0 .22rem rgba(60,0,8,.9)); filter: drop-shadow(0 .05rem 0 #6d3a05) drop-shadow(0 0 .22rem rgba(60,0,8,.9)); }
 #conseil { display: inline-block; margin-top: .12rem; padding: .1rem .3rem .13rem .62rem; position: relative; border: .025rem solid #ffd978; border-radius: .5rem; background: rgba(64,2,10,.72); color: #fff3d2; font: 600 .4rem/.5rem Hanken, Arial, sans-serif; white-space: nowrap; }
 #conseil:before { content: ""; position: absolute; left: .22rem; top: .2rem; width: .24rem; height: .3rem; background: #ff9a1f; border-radius: 0 60% 50% 50%; -webkit-transform: rotate(45deg) scale(.86); transform: rotate(45deg) scale(.86); box-shadow: inset -.04rem -.04rem 0 .03rem #ffe08a; }
+#bienvenue { position: absolute; left: 0; right: 0; bottom: .34rem; text-align: center; font: 400 .82rem/1 Abril, Georgia, serif; color: #fffaf0; text-shadow: 0 0 .06rem #3c0008, 0 .03rem .1rem #3c0008, 0 0 .25rem #3c0008; }
+#suite.ferme { color: #fff; font-weight: 700; }
