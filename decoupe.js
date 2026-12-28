@@ -3,7 +3,8 @@
 // Renvoie null si la photo n'a pas de fond blanc : elle est alors montrée telle quelle.
 const sharp = require('sharp');
 
-const VERSION = 2; // à augmenter quand le détourage change : les photos sont refaites
+const SEUIL_NET = 0.42;
+const VERSION = 3; // à augmenter quand le détourage change : les photos sont refaites
 
 async function detourer(jpeg) {
   const { data: d, info } = await sharp(jpeg).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
@@ -23,11 +24,36 @@ async function detourer(jpeg) {
   const tri = clair.map((i) => min[i]).sort((a, b) => a - b), blanc = tri[tri.length >> 1];
   if (blanc < 222) return null;
 
+  const teinte = clair.map((i) => sat[i]).sort((a, b) => a - b)[clair.length >> 1]; // un blanc un peu jaune donne des ombres un peu jaunes
+
+  // Une photo pleine avec une simple bande blanche en haut et en bas : on enlève la bande, c'est tout
+  const vide = (y) => { let k = 0; for (let x = 0; x < W; x++) if (min[y * W + x] > 249) k++; return k > W * 0.985; };
+  let y0 = 0, y1 = H - 1; while (y0 < H && vide(y0)) y0++; while (y1 > y0 && vide(y1)) y1--;
+  const plein = (x) => { let k = 0; for (let y = y0; y <= y1; y++) if (min[y * W + x] < 238 || sat[y * W + x] > 16) k++; return k > (y1 - y0 + 1) * 0.6; };
+  if (y1 - y0 > H * 0.3 && plein(2) && plein(W - 3)) {
+    const t = y1 - y0 - 5;
+    return { image: await sharp(d, { raw: { width: W, height: H, channels: 3 } }).extract({ left: 0, top: y0 + 3, width: W, height: t }).webp({ quality: 90 }).toBuffer(), largeur: W, hauteur: t, coupe: 'p' };
+  }
+
   // Le fond : tout ce qui est clair et sans couleur, relié au bord par une pente douce (les ombres en font partie)
   const fond = new Uint8Array(N), pile = new Int32Array(N); let n = 0;
   const seuil = blanc - 14, ombre = 150;
-  const estFond = (i, j) => min[i] >= seuil ? sat[i] < 14 : min[i] >= ombre && sat[i] < 15 && Math.abs(min[i] - min[j]) < 7;
+  const estFond = (i, j) => min[i] >= seuil ? sat[i] < 9 + teinte : min[i] >= ombre && sat[i] < 9 + teinte && Math.abs(min[i] - min[j]) < 7;
   for (const i of bords) if (!fond[i] && min[i] >= seuil && sat[i] < 14) { fond[i] = 1; pile[n++] = i; }
+  // Objet déjà découpé sur du blanc pur (bocal, emballage) : aucun dégradé d'ombre autour.
+  // On n'enlève alors que le blanc pur, sinon le verre et le métal disparaîtraient.
+  const pur = new Uint8Array(N), file = new Int32Array(N); let m1 = 0, doux = 0, francs = 0;
+  for (const i of bords) if (!pur[i] && min[i] >= blanc - 6 && sat[i] < 8) { pur[i] = 1; file[m1++] = i; }
+  while (m1) {
+    const i = file[--m1], x = i % W;
+    for (const [j, pas] of [[x ? i - 1 : -1, -1], [x < W - 1 ? i + 1 : -1, 1], [i - W, -W], [i + W, W]]) {
+      if (j < 0 || j >= N || pur[j]) continue;
+      if (min[j] >= blanc - 6 && sat[j] < 8) { pur[j] = 1; file[m1++] = j; }
+      else { const k = j + pas * 3; if (k >= 0 && k < N) { if (min[i] - min[k] < 22 && sat[k] < 16) doux++; else francs++; } }
+    }
+  }
+  const net = blanc > 250 && doux < (doux + francs) * SEUIL_NET;
+  if (net) { fond.set(pur); n = 0; }
   while (n) {
     const i = pile[--n], x = i % W;
     if (x && !fond[i - 1] && estFond(i - 1, i)) { fond[i - 1] = 1; pile[n++] = i - 1; }
@@ -38,10 +64,10 @@ async function detourer(jpeg) {
   // Les ombres claires posées au pied de la viande : même pente douce, un peu plus de couleur, mais tout près du fond
   let front = []; const portee = Math.round(W * 0.045);
   for (let i = W; i < N - W; i++) if (fond[i] && !(fond[i - 1] && fond[i + 1] && fond[i - W] && fond[i + W])) front.push(i);
-  for (let e = 0; e < portee && front.length; e++) {
+  for (let e = 0; !net && e < portee && front.length; e++) {
     const suite = [];
     for (const i of front) for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W]) // jamais vers le bas : l'ombre est au pied, pas sur le dessus
-      if (j >= 0 && j < N && !fond[j] && min[j] > 90 && sat[j] < 27 && Math.abs(min[j] - min[i]) < 9) { fond[j] = 1; suite.push(j); }
+      if (j >= 0 && j < N && !fond[j] && min[j] > 90 && sat[j] < 17 + teinte * 2 && Math.abs(min[j] - min[i]) < 9) { fond[j] = 1; suite.push(j); }
     front = suite;
   }
   // Part de fond dans un carré autour de chaque point
@@ -54,7 +80,7 @@ async function detourer(jpeg) {
     }
   };
   // Traits gris et fins (ustensile, bord de planche) : enlevés
-  for (let k = 0; k < 3; k++) voisinage(Math.max(4, Math.round(W * 0.009)), (i, f) => { if (f > 0.58 && sat[i] < 24) fond[i] = 1; });
+  for (let k = 0; !net && k < 3; k++) voisinage(Math.max(4, Math.round(W * 0.009)), (i, f) => { if (f > 0.58 && sat[i] < 24) fond[i] = 1; });
   // Contour lissé
   voisinage(2, (i, f) => { fond[i] = f > 0.5 ? 1 : 0; });
   // Petites îles oubliées : le bruit du fond, pas la viande. Petits trous blancs purs entre les morceaux : du fond.

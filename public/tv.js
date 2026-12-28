@@ -207,6 +207,12 @@
     p.appendChild(mosaique(l, p));
     return { noeud: p, ia: ia };
   }
+  // Un nom long rétrécit un peu, puis passe sur deux lignes : il ne déborde jamais chez le voisin
+  function ajuster(h, texte, place, corps) {
+    var besoin = texte.length * .6, t = Math.max(corps * .74, Math.min(corps, place / besoin));
+    if (t < corps) { h.style.fontSize = t + 'rem'; h.style.lineHeight = t * 1.12 + 'rem'; }
+    if (t * besoin > place) { h.style.whiteSpace = 'normal'; h.style.width = place + 'rem'; h.style.maxHeight = t * 2.3 + 'rem'; h.style.overflow = 'hidden'; }
+  }
   function mosaique(l) {
     var n = l.length, x, rangs = RANGS[n], z = el('div', 'zone r' + rangs.length), a, b, t = 0, max = Math.max.apply(null, rangs);
     for (a = 0; a < rangs.length; a++) for (b = 0; b < rangs[a]; b++) {
@@ -215,7 +221,8 @@
       e.style.width = large + '%'; e.style.height = 100 / rangs.length + '%'; e.style.top = 100 / rangs.length * a + '%';
       e.style.left = (100 - large * rangs[a]) / 2 + large * b + '%';
       var f = el('div', 'fond'); f.appendChild(photoSeule(x)); e.appendChild(f);
-      nom.appendChild(el('h2', x.nom.length > 16 ? 'long' : '', x.nom));
+      var h2 = el('h2', x.nom.length > 16 ? 'long' : '', x.nom); nom.appendChild(h2);
+      if (MODELE === 4) ajuster(h2, x.nom, 19.2 / rangs[a] - .35, rangs.length === 3 ? (x.nom.length > 16 ? .36 : .4) : rangs.length === 2 ? .58 : .7);
       if (x.detail) nom.appendChild(el('p', '', x.detail));
       e.appendChild(nom); e.appendChild(prixNu(x)); z.appendChild(e);
     }
@@ -296,7 +303,7 @@
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
     function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
     var o = ecran('ouverture'); o.appendChild(projecteurs());
-    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait')); var ha = el('img', 'halal'); ha.src = '/halal.png'; o.appendChild(ha);
+    o.appendChild(el('div', 'ombre')); var ho = el('h1', '', s.titre); ho.style.fontSize = Math.min(3.5, 17 / (s.titre.length * .52)) + 'rem'; o.appendChild(ho); o.appendChild(el('div', 'trait')); var ha = el('img', 'halal'); ha.src = '/halal.png'; o.appendChild(ha);
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
       e.appendChild(projecteurs()); e.appendChild(photoNette(v[i])); e.appendChild(el('div', 'ombre'));
