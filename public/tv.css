@@ -32,12 +32,11 @@ s { text-decoration: line-through; }
 .photo.pleine { background-size: cover; opacity: 1; -webkit-filter: brightness(1.07) saturate(1.1); filter: brightness(1.07) saturate(1.1); }
 /* Un léger ombrage chaud unit les photos à fond blanc et à fond noir */
 .cadre:after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-shadow: inset 0 0 .3rem rgba(40,10,5,.28); }
-/* Le nom : lettres rouges sur un ruban noir, coupé en biais, souligné d'or */
-.nom { position: absolute; z-index: 1; left: 0; top: 0; max-width: 100%; box-sizing: border-box; padding: .04rem .26rem .08rem .16rem; background: #120a0b; border-bottom: .03rem solid #c99a45; text-align: left; white-space: nowrap; }
-.nom:after { content: ""; position: absolute; z-index: -1; top: 0; right: -.1rem; width: .3rem; height: 100%; background: #120a0b; border-bottom: .03rem solid #c99a45; -webkit-transform: skewX(-14deg); transform: skewX(-14deg); }
-.nom h2 { font: 800 .5rem/.6rem Hanken, Arial, sans-serif; letter-spacing: -.01em; color: #ff3040; }
+/* Le nom : lettres rouges posées sur la photo, sans bande, avec un fin contour noir */
+.nom { position: absolute; z-index: 1; left: 0; top: 0; max-width: 100%; box-sizing: border-box; padding: .04rem .26rem .08rem .16rem; text-align: left; white-space: nowrap; }
+.nom h2 { font: 800 .5rem/.6rem Hanken, Arial, sans-serif; letter-spacing: .025em; color: #ff2a3a; text-shadow: .032rem .000rem 0 #0b0405, -.032rem .000rem 0 #0b0405, .000rem .032rem 0 #0b0405, .000rem -.032rem 0 #0b0405, .022rem .022rem 0 #0b0405, -.022rem .022rem 0 #0b0405, .022rem -.022rem 0 #0b0405, -.022rem -.022rem 0 #0b0405, 0 .032rem .096rem rgba(0,0,0,.75); }
 .nom h2.long { font-size: .4rem; line-height: .5rem; }
-.nom p { font-size: .27rem; line-height: .32rem; color: #f0dca6; }
+.nom p { font-size: .27rem; line-height: .32rem; font-weight: 700; color: #ffe09a; text-shadow: .020rem .000rem 0 #0b0405, -.020rem .000rem 0 #0b0405, .000rem .020rem 0 #0b0405, .000rem -.020rem 0 #0b0405, .014rem .014rem 0 #0b0405, -.014rem .014rem 0 #0b0405, .014rem -.014rem 0 #0b0405, -.014rem -.014rem 0 #0b0405, 0 .020rem .060rem rgba(0,0,0,.75); }
 
 /* L'étiquette : laque noire, filet et chiffres d'or */
 .etiquette { position: absolute; right: .1rem; bottom: .08rem; box-sizing: border-box; height: 1.12rem; padding: 0 .2rem 0 .06rem; background: #120d08; border: .035rem solid #e0b04a; border-left: 0; color: #f3cd6b; white-space: nowrap; font-size: 0; box-shadow: 0 .05rem .12rem rgba(0,0,0,.55); z-index: 1; }
@@ -78,13 +77,13 @@ s { text-decoration: line-through; }
 .col4 .produit { width: 25%; }
 .col3 .grille { left: 50%; right: auto; width: 14.4rem; margin-left: -7.2rem; }
 .deux .produit { height: 3.5rem; margin-top: .25rem; }
-.dense .nom { padding: .02rem .1rem .03rem .1rem; border-width: .02rem; }
-.dense .nom:after { right: -.07rem; width: .2rem; border-width: .02rem; }
+.dense .nom { padding: .03rem .1rem; }
 .dense .nom h2 { font-size: .36rem; line-height: .44rem; }
 .dense .nom h2.long { font-size: .32rem; line-height: .4rem; }
-.col5 .nom h2 { font-size: .34rem; line-height: .42rem; }
+.col5 .nom h2 { font-size: .36rem; line-height: .42rem; }
 .col5 .nom h2.long { font-size: .29rem; line-height: .38rem; }
 .dense .nom p { font-size: .2rem; line-height: .24rem; }
+.dense .nom h2 { text-shadow: .02rem .000rem 0 #0b0405, -.02rem .000rem 0 #0b0405, .000rem .02rem 0 #0b0405, .000rem -.02rem 0 #0b0405, .014rem .014rem 0 #0b0405, -.014rem .014rem 0 #0b0405, .014rem -.014rem 0 #0b0405, -.014rem -.014rem 0 #0b0405, 0 .02rem .072rem rgba(0,0,0,.75); }
 .dense .etiquette { right: .05rem; bottom: .05rem; height: .78rem; padding: 0 .12rem 0 .02rem; border-width: .025rem; border-left: 0; }
 .dense .etiquette:before { left: -.276rem; width: .552rem; height: .552rem; margin-top: -.276rem; border-width: .025rem; }
 .dense .etiquette:after { left: -.22rem; width: .08rem; height: .08rem; margin-top: -.04rem; }
