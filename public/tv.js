@@ -80,6 +80,7 @@
     var avant = scenes[nScene], rayons = d.rayons, i, j, k = 0;
     clearTimeout(minuterie);
     donnees = d; scenes = [];
+    if (MODELE === 4 && rayons.length) { preparerFilm(d.video); scenes.push({ cle: 'accueil', accueil: true }); }
     for (i = 0; i < rayons.length; i++) {
       var l = rayons[i].produits, tailles = decouper(l.length), nb = tailles.length, debut = 0;
       for (j = 0; j < nb; j++) { scenes.push({ cle: rayons[i].nom + j, titre: rayons[i].nom, page: j, pages: nb, produits: l.slice(debut, debut + tailles[j]) }); debut += tailles[j]; }
@@ -207,6 +208,61 @@
   }
   function dureeTableau(s) { return Math.max(9000, donnees.duree_page * 1000 * Math.max(1, s.produits.length / 6) + 3600); }
   function dureeCinema(s) { return (OUVERTURE + VEDETTE * vedettes(s.produits).length + dureeTableau(s)) / 1000; }
+  // Le coup de couteau entre deux écrans
+  function couteau() {
+    var t = el('div', 'tranche'), axe = el('div', 'axe'), noms = ['haut', 'bas', 'eclair', 'lame'];
+    for (var i = 0; i < noms.length; i++) axe.appendChild(el('div', noms[i]));
+    t.appendChild(axe); return t;
+  }
+  function trancher(t, suite) {
+    classe(t, 'joue', false); void t.offsetWidth; classe(t, 'joue', true);
+    plan.push(setTimeout(suite, 480)); plan.push(setTimeout(function () { classe(t, 'joue', false); }, 1750));
+  }
+
+  /* --- L'ouverture : la vidéo de la boucherie (ou un mur de photos), puis le grand logo dans les flammes --- */
+  var film = null;
+  function preparerFilm(v) {
+    if (!v) { film = null; return; }
+    if (film && film.id === v.id) return;
+    var e = el('video', 'film'); e.muted = true; e.defaultMuted = true; e.loop = true; e.preload = 'auto';
+    e.setAttribute('muted', ''); e.setAttribute('playsinline', '');
+    film = { id: v.id, duree: Math.max(4, Math.min(15, v.duree)), e: e, casse: false };
+    var f = film;
+    e.onplaying = function () { classe(e, 'pleine', true); };
+    e.onerror = function () { f.casse = true; classe(e, 'pleine', false); }; // vidéo illisible : le mur de photos reste
+    e.src = '/video/' + v.id;
+  }
+  function dureeMur() { return film && !film.casse ? film.duree : 5; }
+  function choixMur() { // une photo de chaque rayon à tour de rôle
+    var r = donnees.rayons, l = [], i, j, plus = true;
+    for (j = 0; plus && l.length < 18; j++) for (i = 0, plus = false; i < r.length; i++) if (r[i].produits[j]) { plus = true; if (r[i].produits[j].photo && l.length < 18) l.push(r[i].produits[j]); }
+    return l;
+  }
+  function pageAccueil() {
+    var p = el('div', 'modele cine accueil'), a = el('div', 'ecran devanture vu'), b = el('div', 'ecran ouverture enseigne'), l = choixMur(), mur = el('div', 'mur'), i, j, t = couteau();
+    for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
+    plan = [];
+    for (i = 0; l.length && i < 3; i++) {
+      var g = el('div', 'rangee' + (i === 1 ? ' retour' : ''));
+      for (j = 0; j < 6; j++) { var c = el('div', 'carreau'); c.appendChild(photoSeule(l[(i * 6 + j) % l.length].photo)); g.appendChild(c); }
+      mur.appendChild(g);
+    }
+    a.appendChild(mur);
+    if (film && !film.casse) {
+      classe(film.e, 'pleine', false); a.appendChild(film.e);
+      try { film.e.currentTime = 0; } catch (e) {}
+      try { var ok = film.e.play(); if (ok && ok['catch']) ok['catch'](function () {}); } catch (e) {}
+    }
+    var g1 = el('img', 'grand-logo'), g2 = el('img', 'halal'); g1.src = '/logo-grand.png'; g2.src = '/halal.png';
+    b.appendChild(g1); b.appendChild(el('div', 'trait')); b.appendChild(g2);
+    p.appendChild(a); p.appendChild(b); p.appendChild(t);
+    classe(scene, 'spectacle', true); classe(scene, 'debut', true);
+    if (feu) feu.mettre(null, 1);
+    plan.push(setTimeout(function () {
+      trancher(t, function () { classe(a, 'vu', false); classe(b, 'vu', true); if (film) try { film.e.pause(); } catch (e) {} if (feu) feu.mettre(b, 1); });
+    }, dureeMur() * 1000 - 480));
+    return { noeud: p, ia: false };
+  }
   function pageCinema(s) {
     var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0;
     for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
@@ -225,15 +281,11 @@
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
     var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre)); m.appendChild(tete); m.appendChild(z);
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
-    var tranche = el('div', 'tranche'), axe = el('div', 'axe'), noms = ['haut', 'bas', 'eclair', 'lame']; // le coup de couteau entre deux écrans
-    for (i = 0; i < noms.length; i++) axe.appendChild(el('div', noms[i]));
-    tranche.appendChild(axe); p.appendChild(tranche);
+    var tranche = couteau(); p.appendChild(tranche);
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
     function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
     function passer(k) {
-      classe(tranche, 'joue', false); void tranche.offsetWidth; classe(tranche, 'joue', true);
-      plusTard(function () { montrer(k); }, 480);
-      plusTard(function () { classe(tranche, 'joue', false); }, 1750);
+      trancher(tranche, function () { montrer(k); });
     }
     montrer(0); t = OUVERTURE;
     for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 480); })(i, t); t += VEDETTE; }
@@ -351,15 +403,16 @@
     return { noeud: p, ia: o.illustration };
   }
   function jouer() {
-    var s = scenes[nScene], page = s.promo ? pagePromo(s.promo) : MODELE ? pageModele(s) : pageRayon(s), avant = plans[devant];
+    var s = scenes[nScene], page = s.accueil ? pageAccueil() : s.promo ? pagePromo(s.promo) : MODELE ? pageModele(s) : pageRayon(s), avant = plans[devant];
     devant = 1 - devant;
     vider(plans[devant]); plans[devant].appendChild(page.noeud);
+    classe(scene, 'accueil', !!s.accueil);
     classe(plans[devant], 'vu', true); classe(avant, 'vu', false);
     $('mention').style.display = page.ia ? 'block' : 'none';
     // La durée réglée vaut pour 6 produits ; une page plus remplie reste plus longtemps.
-    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === 4 ? dureeCinema(s) : MODELE === 2 ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
+    minuterie = setTimeout(suivante, (s.accueil ? dureeMur() + 5 : s.promo ? donnees.duree_promo : MODELE === 4 ? dureeCinema(s) : MODELE === 2 ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
     // Charge les photos de la page suivante pendant que celle-ci est affichée.
-    var n = scenes[(nScene + 1) % scenes.length], l = n.promo ? [n.promo] : n.produits;
+    var n = scenes[(nScene + 1) % scenes.length], l = n.accueil ? choixMur() : n.promo ? [n.promo] : n.produits;
     for (var i = 0; i < l.length; i++) charger(l[i].photo);
   }
   function suivante() {

@@ -20,7 +20,7 @@ async function api(methode, chemin, corps) {
   const image = corps instanceof Blob;
   try {
     r = await fetch('/api/' + chemin, {
-      method: methode, headers: { 'X-Admin': '1', 'Content-Type': image ? 'image/jpeg' : 'application/json' },
+      method: methode, headers: { 'X-Admin': '1', 'Content-Type': image ? corps.type || 'image/jpeg' : 'application/json' },
       body: corps == null ? undefined : image ? corps : JSON.stringify(corps)
     });
   } catch (e) { throw new Error('Pas de connexion Internet. Rien n’a été enregistré.'); }
@@ -93,6 +93,7 @@ function statut(o) {
 const date = (s) => s.split('-').reverse().join('/');
 
 function dessiner() {
+  if (!$('#v-fichier').disabled) dessinerVideo();
   const lp = $('#l-produits'); lp.replaceChildren(); const cherche = cle($('#cherche-produit').value.trim());
   for (const k of E.categories) {
     const l = E.produits.filter((p) => p.categorie_id === k.id);
@@ -314,6 +315,55 @@ $('#b-ia').onclick = ouvrirIA;
 formulaire($('#d-ia form'), async (v, f) => { await agir('POST', 'ia', v, 'Connecté. Vos photos se préparent.'); f.reset(); $('#d-ia').close(); if (dp.open) dp.close(); });
 $('#d-ia .supprimer').onclick = tenter(async () => { if (confirm('Déconnecter le générateur ? Vos photos restent en place.')) { await agir('DELETE', 'ia', null, 'Générateur déconnecté'); $('#d-ia').close(); } });
 
+/* ---------- Vidéo d'ouverture : préparée sur le téléphone, 12 secondes, 1280 x 720, sans le son ---------- */
+const MAX_FILM = 12;
+async function preparerVideo(fichier, avancer) {
+  const v = el('video', { muted: true, playsInline: true, preload: 'auto' }), url = URL.createObjectURL(fichier);
+  try {
+    await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(new Error('Cette vidéo n’est pas lisible sur ce téléphone.')); setTimeout(() => ko(new Error('Cette vidéo ne s’ouvre pas. Essayez-en une autre.')), 20000); v.src = url; });
+    if (v.videoHeight > v.videoWidth) throw new Error('Cette vidéo est en hauteur. Filmez avec le téléphone à l’horizontale.');
+    const type = window.MediaRecorder && ['video/mp4;codecs=avc1.42E01F', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp8'].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!type) throw new Error('Ouvrez cette page dans Google Chrome pour envoyer une vidéo.');
+    const fin = Math.min(MAX_FILM, isFinite(v.duration) ? v.duration : MAX_FILM);
+    if (fin < 2) throw new Error('Cette vidéo est trop courte : filmez une dizaine de secondes.');
+    const c = el('canvas', { width: 1280, height: 720 }), x = c.getContext('2d'), k = Math.max(1280 / v.videoWidth, 720 / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
+    const image = () => x.drawImage(v, (1280 - w) / 2, (720 - h) / 2, w, h);
+    image();
+    const bouts = [], r = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 6e6 });
+    r.ondataavailable = (e) => e.data.size && bouts.push(e.data);
+    const arret = new Promise((ok) => (r.onstop = ok));
+    await v.play(); r.start(1000);
+    const debut = performance.now();
+    await new Promise((ok, ko) => (function pas() {
+      if (document.hidden) return ko(new Error('Gardez cette page ouverte pendant la préparation, puis recommencez.'));
+      image(); avancer(Math.min(1, v.currentTime / fin));
+      if (v.ended || v.currentTime >= fin) return ok();
+      if (performance.now() - debut > 60000) return ko(new Error('La préparation est trop longue. Essayez une vidéo plus courte.'));
+      requestAnimationFrame(pas);
+    })());
+    const duree = Math.max(1, Math.min(20, (performance.now() - debut) / 1000));
+    r.stop(); v.pause(); await arret;
+    return { blob: new Blob(bouts, { type: type.split(';')[0] }), duree };
+  } finally { v.pause(); v.removeAttribute('src'); URL.revokeObjectURL(url); }
+}
+$('#v-fichier').onchange = async (ev) => {
+  const i = ev.target, err = $('#bloc-video .erreur'), t = $('#v-etat'); if (!i.files[0]) return;
+  err.textContent = ''; i.disabled = true;
+  try {
+    const { blob, duree } = await preparerVideo(i.files[0], (p) => (t.textContent = `Préparation : ${Math.round(p * 100)} %. Gardez cette page ouverte.`));
+    t.textContent = 'Envoi de la vidéo…';
+    await agir('POST', 'video?duree=' + duree.toFixed(2), blob, 'Vidéo enregistrée');
+  } catch (e) { err.textContent = e.message; }
+  i.disabled = false; i.value = ''; dessinerVideo();
+};
+$('#v-supprimer').onclick = tenter(async () => { if (confirm('Supprimer la vidéo ? L’écran ouvrira avec vos photos.')) await agir('DELETE', 'video', null, 'Vidéo supprimée'); });
+function dessinerVideo() {
+  const b = $('#v-vue'), id = E.video ? E.video.id : '';
+  $('#v-etat').textContent = id ? 'Cette vidéo ouvre chaque tour de l’écran.' : 'Pas encore de vidéo : l’écran ouvre avec vos photos.';
+  $('#v-supprimer').hidden = !id;
+  if (b.dataset.id !== id) { b.dataset.id = id; b.replaceChildren(...(id ? [el('video', { src: '/video/' + id, muted: true, loop: true, autoplay: true, playsInline: true })] : [])); }
+}
+
 /* ---------- Écran TV ---------- */
 formulaire($('#f-reglages'), (v, f) => (v.mention = f.mention.checked, agir('POST', 'reglages', v, 'Réglages enregistrés')));
 formulaire($('#f-mdp'), async (v, f) => { await api('POST', 'admin/motdepasse', v); f.reset(); info('Mot de passe changé'); });
@@ -325,7 +375,7 @@ function vue(n) {
   $$('nav button').forEach((b) => (b.dataset.vue === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   for (const k of ['produits', 'photos', 'promotions', 'ecran']) $('#v-' + k).hidden = k !== n;
   $('#apercu').replaceChildren(...(n === 'ecran' ? [el('iframe', { src: '/tv?apercu=1', title: 'Aperçu de la télévision' })] : []));
-  if (n === 'ecran' && E) { const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; f.mention.checked = E.reglages.mention; }
+  if (n === 'ecran' && E) { dessinerVideo(); const f = $('#f-reglages'); for (const k of ['message', 'duree_page', 'duree_promo']) f[k].value = E.reglages[k]; f.mention.checked = E.reglages.mention; }
   scrollTo(0, 0);
 }
 $$('nav button').forEach((b) => (b.onclick = () => vue(b.dataset.vue)));

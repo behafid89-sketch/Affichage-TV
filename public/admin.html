@@ -56,6 +56,15 @@
       <p class="erreur" role="alert"></p>
       <button class="fort">Enregistrer les réglages</button>
     </form>
+    <div id="bloc-video">
+      <h2>Vidéo d’ouverture</h2>
+      <p class="note">Téléphone à l’horizontale, une dizaine de secondes. Seules les 12 premières secondes sont gardées, sans le son. Filmez les mains, pas les visages.</p>
+      <div id="v-vue"></div>
+      <p id="v-etat"></p>
+      <p class="erreur" role="alert"></p>
+      <label class="bouton">Choisir une vidéo<input type="file" accept="video/*" id="v-fichier"></label>
+      <button class="supprimer" id="v-supprimer" hidden>Supprimer la vidéo</button>
+    </div>
     <h2>Rayons</h2>
     <div id="l-rayons"></div>
     <button id="b-rayon">Ajouter un rayon</button>

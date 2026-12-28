@@ -64,6 +64,8 @@ create table if not exists ${S}.promotions (
   photo_id text references ${S}.photos(id) on delete set null,
   debut date, fin date, active boolean not null default true, position int not null default 0);
 create table if not exists ${S}.reglages (cle text primary key, valeur jsonb not null);
+create table if not exists ${S}.videos (id text primary key, donnees bytea not null, type text not null, duree real not null, cree timestamptz not null default now());
+alter table ${S}.videos enable row level security;
 alter table ${S}.produits alter column prix drop not null;
 alter table ${S}.photos add column if not exists produit_id int references ${S}.produits(id) on delete cascade;
 alter table ${S}.photos add column if not exists origine text not null default 'import';
@@ -142,15 +144,16 @@ async function creerCatalogue() {
 }
 
 async function charger() {
-  const [c, p, o, r, f, ia, rem] = await Promise.all([
+  const [c, p, o, r, f, ia, rem, vid] = await Promise.all([
     q(`select id,nom,position from ${S}.categories order by position,id`),
     q(`select id,nom,detail,categorie_id,prix,unite,photo_id,visible,position from ${S}.produits order by position,id`),
     q(`select id,produit_id,titre,detail,prix,ancien_prix,unite,photo_id,to_char(debut,'YYYY-MM-DD') debut,to_char(fin,'YYYY-MM-DD') fin,active,position from ${S}.promotions order by position,id`),
     lire('ecran'),
     q(`select id,produit_id,origine,etat from ${S}.photos where produit_id is not null order by cree,id`),
-    lire('ia'), lire('remplissage')
+    lire('ia'), lire('remplissage'),
+    q(`select id,type,duree from ${S}.videos order by cree desc limit 1`)
   ]);
-  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia, remplissage: !!rem };
+  cache = { categories: c.rows, produits: p.rows, promotions: o.rows, reglages: Object.assign({}, REGLAGES, r), photos: f.rows, ia: !!ia, remplissage: !!rem, video: vid.rows[0] || null };
 }
 
 // Garde une journée de marge : la télé peut encore afficher l'ancienne photo.
@@ -188,7 +191,7 @@ function vueTele(c, jour) {
       return { nom: p.nom, detail: p.detail, prix: ok ? o.prix : p.prix, ancien: ok ? p.prix : null, unite: p.unite, photo: p.photo_id, illustration: illustre(p.photo_id) };
     })
   })).filter((k) => k.produits.length);
-  return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo };
+  return { rayons, promos, message: c.reglages.message, duree_page: c.reglages.duree_page, duree_promo: c.reglages.duree_promo, video: c.video ? { id: c.video.id, duree: c.video.duree } : null };
 }
 const empreinte = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
 
@@ -226,7 +229,7 @@ const PAGES = { '/tv': '/tv.html', '/admin': '/admin.html', '/aide': '/aide.html
 const SECU = {
   'X-Affichage': '1', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'SAMEORIGIN', 'Strict-Transport-Security': 'max-age=31536000',
-  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'"
 };
 function envoyer(res, code, corps, type, plus) {
   res.writeHead(code, Object.assign({ 'Content-Type': type || 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SECU, plus));
@@ -355,6 +358,26 @@ async function generer(d) {
   finally { enGeneration = false; }
 }
 
+/* ---------- Vidéo d'ouverture : gardée en mémoire, envoyée par morceaux comme le demandent les télés ---------- */
+let film = null;
+async function envoyerVideo(req, res, id) {
+  if (!film || film.id !== id) {
+    const r = await q(`select donnees,type from ${S}.videos where id=$1`, [id]);
+    if (!r.rows[0]) throw new Erreur(404, 'Vidéo introuvable.');
+    film = { id, corps: r.rows[0].donnees, type: r.rows[0].type };
+  }
+  const n = film.corps.length, plus = { 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  let corps = film.corps, code = 200;
+  if (m && (m[1] || m[2])) {
+    const a = m[1] ? +m[1] : Math.max(0, n - +m[2]), z = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+    if (a > z) return envoyer(res, 416, '', film.type, { 'Content-Range': `bytes */${n}` });
+    corps = film.corps.subarray(a, z + 1); code = 206; plus['Content-Range'] = `bytes ${a}-${z}/${n}`;
+  }
+  plus['Content-Length'] = corps.length;
+  envoyer(res, code, corps, film.type, plus);
+}
+
 /* ---------- API administrateur ---------- */
 const TABLES = { produits: 'produits', promotions: 'promotions', categories: 'categories' };
 const etat = () => Object.assign({}, cache, { aujourdhui: jourParis(), tele: { depuis: tele.vue ? Math.round((Date.now() - tele.vue) / 1000) : null, ua: tele.ua, plein: tele.plein } });
@@ -391,6 +414,18 @@ async function admin(req, res, chemin) {
     } else throw new Erreur(405, 'Action non permise.');
     await charger(); return envoyer(res, 200, etat());
   }
+  if (chemin === 'video' && M === 'POST') { // la vidéo d'ouverture : une seule, la dernière envoyée
+    const duree = Number(new URL(req.url, 'http://x').searchParams.get('duree'));
+    if (!(duree >= 1 && duree <= 20)) throw new Erreur(400, 'La vidéo doit durer entre 1 et 20 secondes.');
+    const b = await recevoir(req, 16e6);
+    const type = b.toString('latin1', 4, 8) === 'ftyp' ? 'video/mp4' : b.length > 100 && b.readUInt32BE(0) === 0x1a45dfa3 ? 'video/webm' : null;
+    if (!type) throw new Erreur(400, 'Cette vidéo n’est pas lisible. Choisissez-en une autre.');
+    const id = crypto.randomBytes(16).toString('hex');
+    await q(`insert into ${S}.videos(id,donnees,type,duree) values($1,$2,$3,$4)`, [id, b, type, duree]);
+    await q(`delete from ${S}.videos where id<>$1`, [id]);
+    await charger(); return envoyer(res, 200, etat());
+  }
+  if (chemin === 'video' && M === 'DELETE') { await q(`delete from ${S}.videos`); await charger(); return envoyer(res, 200, etat()); }
   if (M === 'POST' && chemin === 'remplir') {
     const d = await json(req);
     await ecrire('remplissage', !!d.actif); await charger(); if (d.actif) remplir();
@@ -502,6 +537,8 @@ async function traiter(req, res) {
     if (!r.rows[0]) throw new Erreur(404, 'Photo introuvable.');
     return envoyer(res, 200, r.rows[0].donnees, 'image/jpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
+  const vi = /^\/video\/([a-f0-9]{32})$/.exec(p);
+  if (vi && lecture) return envoyerVideo(req, res, vi[1]);
   if (p.startsWith('/api/')) {
     if (!lecture && req.headers['x-admin'] !== '1') throw new Erreur(403, 'Demande refusée.');
     if (p === '/api/connexion' && req.method === 'POST') {
