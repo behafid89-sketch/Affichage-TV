@@ -214,7 +214,7 @@
     for (i = 0; i < s.produits.length; i++) if (s.produits[i].illustration) ia = true;
     function ecran(nom) { var e = el('div', 'ecran ' + nom); p.appendChild(e); ecrans.push(e); return e; }
     var o = ecran('ouverture');
-    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait'));
+    o.appendChild(el('div', 'ombre')); o.appendChild(el('h1', '', s.titre)); o.appendChild(el('div', 'trait')); o.appendChild(el('div', 'halal', 'Viande halal'));
     for (i = 0; i < v.length; i++) {
       var e = ecran('plein' + (i % 2 ? ' pair' : '')), c = el('div', 'legende');
       e.appendChild(photoNette(v[i].photo)); e.appendChild(el('div', 'ombre'));
@@ -229,7 +229,7 @@
     for (i = 0; i < noms.length; i++) axe.appendChild(el('div', noms[i]));
     tranche.appendChild(axe); p.appendChild(tranche);
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
-    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); }
+    function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); classe(scene, 'debut', !k); }
     function passer(k) {
       classe(tranche, 'joue', false); void tranche.offsetWidth; classe(tranche, 'joue', true);
       plusTard(function () { montrer(k); }, 480);
@@ -256,7 +256,7 @@
     if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }
     c.appendChild(prixNu(o));
     if (o.fin) c.appendChild(el('p', '', 'Jusqu’au ' + dateFr(o.fin)));
-    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); if (feu) feu.mettre(e, .55);
+    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); classe(scene, 'debut', false); if (feu) feu.mettre(e, .55);
     return { noeud: p, ia: o.illustration };
   }
   // Le feu : calculé point par point en petit puis agrandi, sans carte graphique, pour marcher sur toutes les télés
