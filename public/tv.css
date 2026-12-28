@@ -8,15 +8,15 @@ body { font-family: Hanken, Arial, sans-serif; color: #f6f2ea; cursor: none; }
 h1, h2 { margin: 0; font-family: Marcellus, Georgia, serif; font-weight: 400; }
 p { margin: 0; }
 s { text-decoration: line-through; }
-#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #3a2213 url(/bois.jpg) center/cover; }
-#ardoise { position: absolute; top: .42rem; left: .42rem; right: .42rem; bottom: .42rem; background: #2a2e30 url(/ardoise.jpg) center/cover; border: .05rem solid #150b05; box-shadow: 0 0 0 .03rem #9a6a3c, 0 0 .3rem .06rem rgba(0,0,0,.75), inset 0 0 .5rem rgba(0,0,0,.7); }
-#logo { position: absolute; z-index: 3; left: .85rem; top: .68rem; width: 5.9rem; height: 1.245rem; }
+#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #8a5a36 url(/bois.jpg) center/cover; }
+#ardoise { position: absolute; top: .42rem; left: .42rem; right: .42rem; bottom: .42rem; background: #666e72 url(/ardoise.jpg) center/cover; border: .05rem solid #150b05; box-shadow: 0 0 0 .03rem #9a6a3c, 0 0 .2rem .03rem rgba(0,0,0,.5), inset 0 0 .3rem rgba(0,0,0,.25); }
+#logo { position: absolute; z-index: 3; left: .85rem; top: .68rem; width: 5.9rem; height: 1.245rem; -webkit-filter: brightness(1.25); filter: brightness(1.25); }
 
 .plan { position: absolute; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; }
 .plan.vu { opacity: 1; }
 .rayon h1 { position: absolute; right: .42rem; top: .2rem; font-size: 1.12rem; line-height: 1.2; white-space: nowrap; }
 .reperes { position: absolute; left: 0; right: 0; bottom: .13rem; text-align: center; font-size: 0; }
-.reperes i { display: inline-block; width: .13rem; height: .13rem; margin: 0 .09rem; border-radius: 50%; background: #6b7174; }
+.reperes i { display: inline-block; width: .13rem; height: .13rem; margin: 0 .09rem; border-radius: 50%; background: #3b4144; }
 .reperes i.ici { background: #ecd2a0; }
 .avec-message .reperes { display: none; }
 
@@ -25,7 +25,7 @@ s { text-decoration: line-through; }
 .produit { position: relative; display: inline-block; vertical-align: top; width: 33.33%; height: 3.98rem; text-align: left; }
 .cadre { position: absolute; top: .08rem; left: .2rem; right: .2rem; bottom: .3rem; border: .08rem solid #f6f2ea; background: #1b1e20; box-shadow: 0 .06rem .16rem rgba(0,0,0,.6); }
 .photo { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url(/craie.png) center/auto 74% no-repeat; opacity: .8; }
-.photo.pleine { background-size: cover; opacity: 1; }
+.photo.pleine { background-size: cover; opacity: 1; -webkit-filter: brightness(1.07) saturate(1.1); filter: brightness(1.07) saturate(1.1); }
 /* Le nom : lettres rouges sur un cartouche qui prolonge le cadre blanc */
 .nom { position: absolute; z-index: 1; left: -.02rem; top: -.02rem; max-width: 100%; box-sizing: border-box; padding: .04rem .26rem .08rem .16rem; background: #f6f2ea; text-align: left; white-space: nowrap; }
 .nom h2 { font: 800 .5rem/.6rem Hanken, Arial, sans-serif; letter-spacing: -.01em; color: #c4001a; }
@@ -44,6 +44,7 @@ s { text-decoration: line-through; }
 .en-promo .etiquette, .en-promo .etiquette:before { background: #8e0f22; }
 
 /* Moins de produits : photos plus grandes, toujours proches du format 3:2 */
+.nb4 .grille { left: 50%; right: auto; width: 13.6rem; margin-left: -6.8rem; }
 .nb4 .produit { width: 6.4rem; }
 .nb3 .produit { height: 4.9rem; margin-top: 1.1rem; }
 .nb2 .produit { width: 8.6rem; height: 6.4rem; margin-top: .45rem; }
@@ -66,17 +67,17 @@ s { text-decoration: line-through; }
 .offre .nom { padding: .08rem .4rem .14rem .26rem; }
 .offre .nom h2 { font-size: .95rem; line-height: 1.08rem; }
 .offre .nom h2.long { font-size: .62rem; line-height: .76rem; }
-.offre .texte p { margin: .5rem .2rem 0; font-size: .5rem; line-height: 1.3; color: #d9dcdb; }
+.offre .texte p { margin: .5rem .2rem 0; font-size: .5rem; line-height: 1.3; color: #fff; }
 .offre .bas { position: absolute; left: 0; right: 0; bottom: 0; padding-left: .8rem; }
 .offre .bas .etiquette { position: relative; display: inline-block; right: auto; bottom: auto; }
 .offre .avant { margin-bottom: .2rem; font-size: .5rem; line-height: 1.2; color: #f0cf8a; }
-.offre .fin { height: .42rem; margin-top: .2rem; font-size: .34rem; line-height: .42rem; color: #d9dcdb; }
+.offre .fin { height: .42rem; margin-top: .2rem; font-size: .34rem; line-height: .42rem; color: #fff; }
 
 /* Le message : une plaque de laiton au bas du cadre */
 #message { display: none; position: absolute; z-index: 3; left: 50%; bottom: .06rem; width: 11rem; height: .52rem; margin-left: -5.5rem; line-height: .5rem; background: #d9ae55; background: linear-gradient(#f0d28a, #c08f35); border: .01rem solid #6e4d14; color: #2b170c; text-align: center; font-size: .33rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avec-message #message { display: block; }
-#mention { display: none; position: absolute; z-index: 3; right: .7rem; bottom: .5rem; font-size: .18rem; color: #b9bebe; }
-#attente { position: absolute; z-index: 2; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; background: #2a2e30 url(/ardoise.jpg) center/cover; text-align: center; }
+#mention { display: none; position: absolute; z-index: 3; right: .7rem; bottom: .5rem; font-size: .18rem; color: #fff; }
+#attente { position: absolute; z-index: 2; top: .47rem; left: .47rem; right: .47rem; bottom: .47rem; background: #666e72 url(/ardoise.jpg) center/cover; text-align: center; }
 #attente img { width: 11rem; margin-top: 3rem; }
 #attente p { font-size: .42rem; }
 .pret #attente { display: none; }
