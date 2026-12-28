@@ -198,7 +198,7 @@
   }
 
   /* --- Modèle 4, cinéma : ouverture du rayon, trois vedettes plein écran, puis toute la mosaïque --- */
-  var OUVERTURE = 3400, VEDETTE = 3900, plan = [];
+  var OUVERTURE = 3400, VEDETTE = 4400, plan = [];
   function vedettes(l) {
     var v = [], i;
     for (i = 0; i < l.length; i++) if (l[i].photo) v.push(l[i]);
@@ -225,15 +225,18 @@
     var m = ecran('tableau'), z = mosaique(s.produits), cases = z.childNodes;
     var tete = el('div', 'tete'); tete.appendChild(el('h1', '', s.titre)); m.appendChild(tete); m.appendChild(z);
     for (i = 0; i < cases.length; i++) cases[i].style.webkitAnimationDelay = cases[i].style.animationDelay = .25 + i * .07 + 's';
-    var rideau = el('div', 'rideau'); p.appendChild(rideau);
+    var tranche = el('div', 'tranche'), axe = el('div', 'axe'), noms = ['haut', 'bas', 'eclair', 'lame']; // le coup de couteau entre deux écrans
+    for (i = 0; i < noms.length; i++) axe.appendChild(el('div', noms[i]));
+    tranche.appendChild(axe); p.appendChild(tranche);
     function plusTard(f, ms) { plan.push(setTimeout(f, ms)); }
     function montrer(k) { for (var j = 0; j < ecrans.length; j++) classe(ecrans[j], 'vu', j === k); if (feu) feu.mettre(k < ecrans.length - 1 ? ecrans[k] : null, k ? .62 : 1); classe(scene, 'spectacle', k < ecrans.length - 1); }
     function passer(k) {
-      classe(rideau, 'joue', false); void rideau.offsetWidth; classe(rideau, 'joue', true);
-      plusTard(function () { montrer(k); }, 520);
+      classe(tranche, 'joue', false); void tranche.offsetWidth; classe(tranche, 'joue', true);
+      plusTard(function () { montrer(k); }, 480);
+      plusTard(function () { classe(tranche, 'joue', false); }, 1750);
     }
     montrer(0); t = OUVERTURE;
-    for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 520); })(i, t); t += VEDETTE; }
+    for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 480); })(i, t); t += VEDETTE; }
     t = OUVERTURE + VEDETTE * v.length + 2600;
     // La lumière passe d'un morceau à l'autre
     var tour = cases.length ? Math.max(500, Math.min(1500, (dureeTableau(s) - 3600) / cases.length)) : 0;

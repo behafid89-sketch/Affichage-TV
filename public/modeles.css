@@ -123,11 +123,6 @@
 .cine .vu .legende .prix { -webkit-transform-origin: 20% 60%; transform-origin: 20% 60%; -webkit-animation: frapper .55s .75s cubic-bezier(.2,1.5,.4,1) both; animation: frapper .55s .75s cubic-bezier(.2,1.5,.4,1) both; }
 @-webkit-keyframes frapper { from { opacity: 0; -webkit-transform: scale(1.9); } to { opacity: 1; -webkit-transform: none; } }
 @keyframes frapper { from { opacity: 0; transform: scale(1.9); } to { opacity: 1; transform: none; } }
-/* Le rideau rouge laqué qui balaie l'écran */
-.cine .rideau { position: absolute; z-index: 5; top: -10%; bottom: -10%; left: -35%; width: 170%; border: solid #f3cd6b; border-width: 0 .14rem; background: linear-gradient(90deg, #6a0814, #c8152f 45%, #e8304a 50%, #c8152f 55%, #6a0814); -webkit-transform: translateX(-125%) skewX(-16deg); transform: translateX(-125%) skewX(-16deg); }
-.cine .rideau.joue { -webkit-animation: balayer 1.15s cubic-bezier(.6,.05,.35,.95) both; animation: balayer 1.15s cubic-bezier(.6,.05,.35,.95) both; }
-@-webkit-keyframes balayer { from { -webkit-transform: translateX(-125%) skewX(-16deg); } 44%, 52% { -webkit-transform: translateX(0) skewX(-16deg); } to { -webkit-transform: translateX(125%) skewX(-16deg); } }
-@keyframes balayer { from { transform: translateX(-125%) skewX(-16deg); } 44%, 52% { transform: translateX(0) skewX(-16deg); } to { transform: translateX(125%) skewX(-16deg); } }
 /* Le tableau complet : les photos tombent en place, puis la lumière passe de l'une à l'autre */
 .cine .tete { position: absolute; top: 0; left: 0; right: 0; height: 1.3rem; background: linear-gradient(#c0162d, #8c0c1d 60%, #6a0814); }
 .cine .tete h1 { right: .45rem; top: .05rem; font-size: 1rem; line-height: 1.2rem; }
@@ -196,3 +191,30 @@
 .spectacle .etincelles { opacity: 1; }
 .m4.avec-message .feu { bottom: .6rem; }
 .vitrine { z-index: 2; }
+
+/* Le coup de couteau : deux plaques rouges se ferment, la lame les tranche, elles s'écartent */
+.tranche { position: absolute; z-index: 6; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; visibility: hidden; }
+.tranche.joue { visibility: visible; }
+.tranche .axe { position: absolute; left: -2rem; right: -2rem; top: 5.4rem; height: 0; -webkit-transform: rotate(-11deg); transform: rotate(-11deg); }
+.tranche .haut, .tranche .bas { position: absolute; left: 0; right: 0; height: 9rem; }
+.tranche .haut { bottom: 0; background: linear-gradient(#4d0610, #b3122a 70%, #d81c38); }
+.tranche .bas { top: 0; background: linear-gradient(#c8152f, #8c0c1f 40%, #4d0610); }
+.tranche .haut:after, .tranche .bas:after { content: ""; position: absolute; left: 0; right: 0; height: .07rem; background: linear-gradient(90deg, #b97f22, #ffe9a6 50%, #b97f22); opacity: 0; }
+.tranche .haut:after { bottom: 0; } .tranche .bas:after { top: 0; }
+.joue .haut:after, .joue .bas:after { -webkit-animation: fil .1s .75s linear both; animation: fil .1s .75s linear both; }
+.joue .haut { -webkit-animation: plaqueH 1.6s linear both; animation: plaqueH 1.6s linear both; }
+.joue .bas { -webkit-animation: plaqueB 1.6s linear both; animation: plaqueB 1.6s linear both; }
+.tranche .eclair { position: absolute; left: 0; right: 0; top: -.05rem; height: .1rem; background: #fff; box-shadow: 0 0 .25rem .08rem #ffe08a, 0 0 .9rem .25rem rgba(255,190,80,.8); opacity: 0; -webkit-transform-origin: 0 50%; transform-origin: 0 50%; }
+.joue .eclair { -webkit-animation: eclair .74s .4s linear both; animation: eclair .74s .4s linear both; }
+.tranche .lame { position: absolute; left: 0; top: -1.85rem; width: 9.6rem; height: 2.08rem; background: url(/couteau.svg) 0 0/100% 100% no-repeat; -webkit-transform: translateX(-11rem); transform: translateX(-11rem); }
+.joue .lame { -webkit-animation: trancher .74s .4s linear both; animation: trancher .74s .4s linear both; }
+@-webkit-keyframes plaqueH { 0% { -webkit-transform: translateX(-108%); } 26%, 56% { -webkit-transform: none; } 100% { -webkit-transform: translate(1.2rem, -11rem); } }
+@keyframes plaqueH { 0% { transform: translateX(-108%); } 26%, 56% { transform: none; } 100% { transform: translate(1.2rem, -11rem); } }
+@-webkit-keyframes plaqueB { 0% { -webkit-transform: translateX(108%); } 26%, 56% { -webkit-transform: none; } 100% { -webkit-transform: translate(-1.2rem, 11rem); } }
+@keyframes plaqueB { 0% { transform: translateX(108%); } 26%, 56% { transform: none; } 100% { transform: translate(-1.2rem, 11rem); } }
+@-webkit-keyframes fil { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fil { from { opacity: 0; } to { opacity: 1; } }
+@-webkit-keyframes eclair { 0%, 4% { opacity: 1; -webkit-transform: scaleX(0); } 69% { opacity: 1; -webkit-transform: scaleX(1); } 100% { opacity: 0; -webkit-transform: scaleX(1); } }
+@keyframes eclair { 0%, 4% { opacity: 1; transform: scaleX(0); } 69% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1); } }
+@-webkit-keyframes trancher { from { -webkit-transform: translateX(-11rem); } to { -webkit-transform: translateX(25rem); } }
+@keyframes trancher { from { transform: translateX(-11rem); } to { transform: translateX(25rem); } }
