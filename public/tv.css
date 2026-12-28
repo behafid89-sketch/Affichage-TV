@@ -1,81 +1,81 @@
 /* Écrit pour les anciens navigateurs de télévision : ni grid, ni flexbox, ni variables CSS.
    1rem = 100 px sur un écran 1920 x 1080 (calculé dans tv.js).
-   Laque noire #0b0807, bordeaux #4a0a16, or #d9b061, or clair #f0d79a, ivoire #f7efe2 */
+   Hammamet : chaux #fdfbf5, bleu #0f4687, bleu profond #0b2f5c, or #d9a53c, grenat #9b1230 */
 @font-face { font-family: Marcellus; src: url(/marcellus.ttf); }
 @font-face { font-family: Hanken; src: url(/hanken.ttf); font-weight: 100 900; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0807; }
-body { font-family: Hanken, Arial, sans-serif; color: #f7efe2; cursor: none; }
-#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fdfbf5; }
+body { font-family: Hanken, Arial, sans-serif; color: #0b2f5c; cursor: none; }
+#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; background: #fdfbf5; }
+h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; }
 s { text-decoration: line-through; }
 
-/* La vitrine : photo entière, décalée pour que la pièce soit au centre de la partie libre */
-.cliche { position: absolute; top: 0; bottom: 0; left: -18%; width: 100%; overflow: hidden; opacity: 0; -webkit-transition: opacity 1.4s; transition: opacity 1.4s; }
-.mode-promo .cliche { left: 20%; }
-.cliche.vu { opacity: 1; }
-.cliche .image { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: center/cover no-repeat; }
-.sans-photo .image { background: url(/h-grand.png) 50% 34%/auto 40% no-repeat; }
-.mode-promo .sans-photo .image { background-position: 50% 50%; }
-#voile { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: -webkit-linear-gradient(bottom, rgba(11,8,7,.94), rgba(11,8,7,.62) 26%, rgba(11,8,7,0) 52%); background: linear-gradient(to top, rgba(11,8,7,.94), rgba(11,8,7,.62) 26%, rgba(11,8,7,0) 52%); }
-.mode-promo #voile { background: none; }
+.zellige { position: absolute; left: 0; right: 0; height: .6rem; z-index: 3; background: url(/zellige.png) 50% 0/.6rem .6rem repeat-x; }
+.haut { top: 0; border-bottom: .05rem solid #d9a53c; }
+.bas-ecran { bottom: 0; border-top: .05rem solid #d9a53c; }
+#logo { position: absolute; z-index: 3; left: .62rem; top: .9rem; width: 6.1rem; height: 1.287rem; }
 
-#legende { position: absolute; left: .8rem; right: 8.1rem; bottom: .7rem; opacity: 0; -webkit-transition: opacity .5s; transition: opacity .5s; }
-#legende.vue { opacity: 1; }
-.avec-message #legende { bottom: 1.25rem; }
-.mode-promo #legende { display: none; }
-#legende h2 { margin: 0; padding-right: 4.6rem; font: 400 1.08rem/1.12 Marcellus, Georgia, serif; }
-#legende h2.long { font-size: .8rem; }
-#legende p { margin: .1rem 4.6rem 0 0; font-size: .34rem; line-height: 1.3; color: #d8cab6; }
-#legende .tarif { position: absolute; right: 0; bottom: 0; white-space: nowrap; text-align: right; color: #f0d79a; }
-.prix { display: inline-block; font: 400 1.9rem/.86 Marcellus, Georgia, serif; white-space: nowrap; }
-.sup { display: inline-block; position: relative; width: .52em; height: .86em; margin-left: .05em; vertical-align: top; text-align: left; }
-.sup .euro { position: absolute; top: 0; left: 0; font-size: .4em; line-height: 1; }
-.sup .cents { position: absolute; bottom: .12em; left: 0; font-size: .44em; line-height: 1; }
-.autour { margin-top: .04rem; font-size: .34rem; line-height: 1.2; color: #f7efe2; }
-.autour s { margin-right: .2rem; color: #c9b79f; }
+.plan { position: absolute; top: .65rem; left: 0; right: 0; bottom: .65rem; opacity: 0; -webkit-transition: opacity .8s; transition: opacity .8s; background: #fdfbf5; }
+.plan.vu { opacity: 1; }
 
-/* La carte des prix */
-#carte { position: absolute; top: 0; right: 0; bottom: 0; width: 7.3rem; background: #0b0807; border-left: .02rem solid #8a6a2e; }
-.mode-promo #carte { display: none; }
-.logo { display: block; }
-#carte .logo { width: 5.1rem; margin: .62rem auto 0; }
-#rayon { margin: .42rem .7rem 0; padding-bottom: .24rem; font: 400 .7rem/1.15 Marcellus, Georgia, serif; color: #d9b061; text-align: center; border-bottom: .01rem solid #6b5224; }
-#liste { margin: .1rem .7rem 0; }
-.ligne { position: relative; height: .79rem; line-height: .79rem; border-bottom: .01rem solid #2c231b; white-space: nowrap; color: #d8cab6; }
-.ligne:last-child { border-bottom: 0; }
-.ligne .nom { position: absolute; left: 0; right: 2.05rem; overflow: hidden; text-overflow: ellipsis; font: 400 .4rem/.79rem Marcellus, Georgia, serif; }
-.ligne.longue .nom { font-size: .33rem; }
-.ligne .valeur { position: absolute; right: 0; top: .02rem; line-height: .74rem; font-size: .4rem; font-weight: 600; background: #0b0807; padding-left: .15rem; }
-.ligne small { margin-left: .06rem; font-size: .22rem; font-weight: 400; color: #b3a18a; }
-.ligne s { margin-right: .16rem; font-size: .26rem; font-weight: 400; color: #b3a18a; }
-.ligne.en-promo .valeur { color: #f0d79a; }
-.ligne.active { color: #f0d79a; }
-.ligne.active:before { content: ""; position: absolute; left: -.7rem; top: .12rem; bottom: .12rem; width: .07rem; background: #d9b061; }
+/* Le nom du rayon, sur une plaque de rue émaillée */
+.plaque { position: absolute; right: .62rem; top: .2rem; padding: .07rem; background: #0f4687; border-radius: .16rem; }
+.plaque span { display: block; min-width: 3rem; padding: .1rem .5rem .16rem; border: .04rem solid #fff; border-radius: .11rem; color: #fff; text-align: center; font: 400 .84rem/1.1 Marcellus, Georgia, serif; white-space: nowrap; }
+.reperes { position: absolute; left: 0; right: 0; bottom: .1rem; text-align: center; font-size: 0; }
+.reperes i { display: inline-block; width: .16rem; height: .16rem; margin: 0 .1rem; background: #c3d0e0; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.reperes i.ici { background: #d9a53c; }
+.avec-message .reperes { display: none; }
 
-/* L'offre : un faire-part bordeaux au double filet d'or */
-#faire-part { display: none; position: absolute; top: 0; left: 0; bottom: 0; width: 8.2rem; background: #4a0a16; }
-.mode-promo #faire-part { display: block; }
-#cadre { position: absolute; top: .4rem; left: .4rem; right: .4rem; bottom: .4rem; border: .02rem solid #d9b061; text-align: center; }
-#cadre:before { content: ""; position: absolute; top: .1rem; left: .1rem; right: .1rem; bottom: .1rem; border: .01rem solid #9c7636; }
-#cadre .logo { width: 4.6rem; margin: .48rem auto 0; }
-#invitation { position: absolute; top: 1.72rem; left: .55rem; right: .55rem; bottom: .5rem; }
-.offre { font-size: .32rem; line-height: 1.2; color: #f0d79a; }
-#invitation h2 { margin: .14rem 0 0; font: 400 .8rem/1.22 Marcellus, Georgia, serif; max-height: 1.96rem; overflow: hidden; }
-#invitation h2.long { font-size: .66rem; }
-#invitation p { margin: .18rem .2rem 0; font-size: .32rem; line-height: 1.3; max-height: .84rem; overflow: hidden; color: #ecd9cf; }
-#invitation .tarif { position: absolute; left: 0; right: 0; bottom: 0; color: #f0d79a; }
-#invitation .prix { font-size: 2.35rem; }
-#invitation .tarif s { display: block; margin-bottom: .16rem; font-size: .5rem; line-height: 1; color: #ecd9cf; }
-#invitation .unite { margin-top: .1rem; font-size: .4rem; line-height: 1.2; }
-#invitation .fin { margin-top: .14rem; font-size: .3rem; line-height: 1.2; color: #ecd9cf; }
+.rayon { text-align: center; font-size: 0; }
+.produit { position: relative; display: inline-block; vertical-align: top; width: 4.5rem; margin-top: 1.88rem; }
+.arche { position: relative; margin: 0 auto; width: 4.2rem; height: 4rem; overflow: hidden; }
+.arche .photo { position: absolute; top: 5%; left: 10%; right: 10%; bottom: 0; background: #0f4687 url(/porte.jpg) center/cover no-repeat; }
+.arche .cadre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: url(/arche.png) 0 0/100% 100% no-repeat; }
+.produit h2 { margin: .16rem 0 0; font-size: .56rem; line-height: .7rem; white-space: nowrap; }
+.produit h2.long { font-size: .46rem; }
+.produit h2.tres-long { font-size: .37rem; }
+.prix { display: inline-block; font: 900 1.45rem/1 Hanken, Arial, sans-serif; letter-spacing: -.045em; color: #9b1230; white-space: nowrap; }
+.sup { display: inline-block; position: relative; width: .95em; height: 1em; margin-left: .06em; vertical-align: top; text-align: left; letter-spacing: -.02em; }
+.sup .euro { position: absolute; top: .1em; left: 0; font-size: .46em; line-height: 1; }
+.sup .cents { position: absolute; top: .1em; left: .62em; font-size: .46em; line-height: 1; }
+.unite { font-size: .3rem; line-height: .36rem; color: #44628a; }
+.en-promo .prix { font-size: 1.2rem; margin: .08rem 0 .13rem; padding: .04rem .1rem .05rem .2rem; background: #d9a53c; color: #5c0618; }
+.en-promo .unite { color: #0b2f5c; }
+/* Moins de produits : des arches plus grandes */
+.nb1 .produit, .nb2 .produit, .nb3 .produit { width: 5.9rem; margin-top: 1.8rem; }
+.nb1 .arche, .nb2 .arche, .nb3 .arche { width: 4.6rem; height: 4.38rem; }
+.nb1 .produit h2, .nb2 .produit h2, .nb3 .produit h2 { font-size: .6rem; }
+.nb1 .produit h2.tres-long, .nb2 .produit h2.tres-long, .nb3 .produit h2.tres-long { font-size: .48rem; }
+.nb2 .produit { width: 7.6rem; }
+/* Un seul produit : grande arche et très gros prix */
+.nb1 .produit { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; margin: 0; padding: 3.1rem 0 0 8.6rem; }
+.nb1 .arche { position: absolute; left: .9rem; top: 1.75rem; width: 7.5rem; height: 7.14rem; }
+.nb1 .produit h2, .nb1 .produit h2.long, .nb1 .produit h2.tres-long { font-size: 1.06rem; line-height: 1.2; white-space: normal; padding: 0 .4rem; }
+.nb1 .prix { margin-top: .3rem; font-size: 3rem; }
+.nb1 .en-promo .prix { font-size: 2.6rem; }
+.nb1 .unite { margin-top: .16rem; font-size: .5rem; line-height: 1.2; }
 
-#message { display: none; position: absolute; left: 0; right: 7.32rem; bottom: 0; height: .72rem; line-height: .72rem; padding: 0 .8rem; background: #0b0807; border-top: .01rem solid #6b5224; color: #f0d79a; font-size: .32rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* L'offre : grande arche à gauche, panneau bleu à droite */
+.offre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.offre .arche { position: absolute; left: .62rem; top: 1.75rem; width: 7.9rem; height: 7.52rem; }
+.avec-message .offre .arche { width: 7.3rem; height: 6.95rem; left: .9rem; }
+.offre .texte { position: absolute; left: 9.1rem; top: 0; right: 0; bottom: 0; background: #0b2f5c; color: #fff; text-align: center; border-left: .05rem solid #d9a53c; }
+.offre .titre { margin-top: .75rem; font-size: .44rem; line-height: 1.2; color: #f0cc78; }
+.offre h2 { margin: .25rem .5rem 0; font-size: 1.14rem; line-height: 1.15; }
+.offre h2.long { font-size: .88rem; }
+.offre p { margin: .22rem .8rem 0; font-size: .4rem; line-height: 1.3; color: #d5e0ee; }
+.offre .bas { position: absolute; left: 0; right: 0; bottom: .75rem; }
+.avec-message .offre .bas { bottom: 1.2rem; }
+.offre .prix { font-size: 3.1rem; color: #f7cf6c; }
+.offre .tarif s { display: block; margin: 0 0 .1rem; font-size: .7rem; color: #d5e0ee; }
+.offre .unite { margin-top: .1rem; font-size: .42rem; line-height: 1.2; color: #fff; }
+
+#message { display: none; position: absolute; z-index: 3; left: 0; right: 0; bottom: .65rem; height: .62rem; line-height: .6rem; padding: 0 .5rem; background: #0f4687; color: #fff; text-align: center; font-size: .36rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avec-message #message { display: block; }
-.mode-promo #message { left: 8.2rem; right: 0; }
-#mention { display: none; position: absolute; top: .22rem; left: .8rem; font-size: .2rem; color: #cbbca6; }
-.mode-promo #mention { left: auto; right: .5rem; }
-#attente { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0b0807; text-align: center; }
-#attente img { width: 11rem; margin-top: 3.4rem; }
-#attente p { font-size: .42rem; color: #d8cab6; }
+#mention { display: none; position: absolute; z-index: 3; right: .3rem; bottom: .7rem; font-size: .2rem; color: #44628a; }
+.avec-message #mention { bottom: 1.3rem; }
+#attente { position: absolute; z-index: 2; top: .65rem; left: 0; right: 0; bottom: .65rem; background: #fdfbf5; text-align: center; }
+#attente img { width: 11rem; margin-top: 2.9rem; }
+#attente p { font-size: .42rem; }
 .pret #attente { display: none; }
-#aide-plein { display: none; position: absolute; left: 1.6rem; top: .6rem; width: 8.4rem; padding: .22rem 0; background: #f7efe2; color: #1d1416; font-size: .38rem; text-align: center; }
-#coupure { display: none; position: absolute; left: .1rem; top: .1rem; width: .13rem; height: .13rem; border-radius: 50%; background: #ffa51f; }
+#aide-plein { display: none; position: absolute; z-index: 4; left: 7.1rem; top: 1.15rem; width: 6.4rem; padding: .16rem 0; background: #d9a53c; color: #0b2f5c; font-size: .29rem; text-align: center; }
+#coupure { display: none; position: absolute; z-index: 5; left: .1rem; top: .1rem; width: .16rem; height: .16rem; border-radius: 50%; background: #ff8a00; }

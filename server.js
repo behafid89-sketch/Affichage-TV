@@ -217,7 +217,7 @@ const jour = (v) => {
 const borne = (v, a, b) => { const n = Math.round(Number(v)); if (!(n >= a && n <= b)) throw new Erreur(400, `La durée doit être entre ${a} et ${b} secondes.`); return n; };
 
 /* ---------- HTTP ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const fichiers = new Map();
 for (const f of fs.readdirSync(PUB)) fichiers.set('/' + f, { corps: fs.readFileSync(path.join(PUB, f)), type: TYPES[path.extname(f)] || 'application/octet-stream' });
 const BUILD = empreinte(Buffer.concat(['/tv.html', '/tv.js', '/tv.css'].map((f) => fichiers.get(f).corps)));
@@ -485,7 +485,7 @@ async function traiter(req, res) {
   if (p === '/healthz') return envoyer(res, 200, { ok: true, base: pret });
   if (p === '/' && lecture) { res.writeHead(302, { Location: '/tv' }); return res.end(); }
   if (lecture && PAGES[p]) return envoyer(res, 200, fichiers.get(PAGES[p]).corps, TYPES['.html'], { 'Cache-Control': 'no-cache' });
-  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|png)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
+  if (lecture && fichiers.has(p)) { const f = fichiers.get(p); return envoyer(res, 200, f.corps, f.type, { 'Cache-Control': /\.(ttf|png|jpg)$/.test(p) ? 'public, max-age=604800' : 'no-cache' }); }
 
   if (!cache || !secret) return envoyer(res, 503, { erreur: 'Application pas encore reliée à sa base de données. ' + panne });
 
