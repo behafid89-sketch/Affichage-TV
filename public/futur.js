@@ -58,6 +58,8 @@
   var pLum = programme(TETE + 'attribute vec2 aQ;uniform vec4 uB;varying vec2 vU;void main(){vU=aQ;gl_Position=P(uB.xy+aQ*uB.zw);}',
     'varying vec2 vU;uniform float uM,uT,uA,uE,uK;' +
     'float gr(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float bru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gr(i),gr(i+vec2(1.,0.)),f.x),mix(gr(i+vec2(0.,1.)),gr(i+vec2(1.,1.)),f.x),f.y);}' +
+    // une langue de feu : large à la base, pointue en haut, qui ondule et change de taille
+    'float langue(float x,float h,float t,float N,float s){float X=x*N+s*5.3,id=floor(X),r=gr(vec2(id,s)),u=fract(X)-.5,b=smoothstep(.5,.36,abs(u)),H=(.42+.58*r)*(.62+.55*bru(vec2(t*2.1+id*5.7,s)))*(1.-.62*x*x),y=h/H;if(y>1.||y<-.2)return 0.;float z=max(y,0.);u+=(bru(vec2(id*3.1+u*.6,z*2.3-t*2.4))-.5)*1.05*z+sin(z*4.2-t*5.+id*2.)*.13*z+(r-.5)*.10;float w=.46*(1.-z)*(1.+.9*z*(1.-z));return b*smoothstep(0.,.34,w-abs(u))*(1.-.62*y);}' +
     'float arc(float r,float R,float w){return smoothstep(w,w*.45,abs(r-R));}float tr(float a,float n,float p){return smoothstep(.0,.03,fract(a*n)-p);}' +
     'void main(){vec2 p=vU*2.-1.;vec3 c=vec3(0.);float al=0.;' +
     'if(uM<.5){float r=length(p)*1.18,a=atan(p.y,p.x)/6.28318+.5;vec3 o=vec3(1.,.8,.42),b=vec3(1.,.24,.3);' +
@@ -65,6 +67,8 @@
     'else if(uM<1.5){float w=mix(.98,.58,vU.y),e=smoothstep(w,w-.03,abs(p.x));c=vec3(1.,.55,.24)*e*pow(vU.y,2.2)*smoothstep(1.,.9,vU.y+.06*p.x*p.x)*uA*uE*.55;}' +
     'else if(uM<2.5){float r=length(p);c=(vec3(1.,.95,.8)*arc(r,.9,.02)+vec3(1.,.42,.2)*arc(r,.9,.1)*.5+vec3(1.,.6,.3)*.12*step(r,.9))*uA;}' +
     'else if(uM<3.5){float r=length(p);c=vec3(1.,.8,.48)*arc(r,.94,.05*uA+.004)*uA;}' +
+    'else if(uM>7.5){float h=1.-vU.y-.10*p.x*p.x,v=max(max(langue(p.x,h,uT,uK,uE),langue(p.x,h*1.25,uT*1.13+9.,uK*1.45,uE+3.7)*.95),langue(p.x,h*1.7,uT*1.31+4.,uK*2.1,uE+8.3)*.9);' +
+    'c=mix(vec3(.95,.13,.0),vec3(1.,.47,.02),smoothstep(.05,.42,v));c=mix(c,vec3(1.,.86,.34),smoothstep(.42,.92,v));al=smoothstep(.0,.30,v)*smoothstep(-.02,.24,h)*smoothstep(1.,.74,abs(p.x))*uA;c*=al;c+=vec3(1.,.42,.08)*.22*exp(-h*3.)*(1.-p.x*p.x)*uA;}' +
     'else if(uM>6.5){float v=vU.y,x=p.x-uE*v,w=uK*mix(.10,1.,v),e=smoothstep(w,w*.25,abs(x)),co=smoothstep(w*.55,0.,abs(x));float po=.72+.5*bru(vec2(p.x*9.+uT*.25,v*7.-uT*.5));c=vec3(1.,.90,.68)*(e*.55+co*.35)*mix(1.,.38,v)*smoothstep(1.,.82,v)*po*uA;vec2 s=vec2(p.x/uK*5.,v*13.);c+=vec3(1.,.96,.84)*exp(-dot(s,s))*1.6*uA;}' +
     'else if(uM>5.5){vec2 q=vec2(vU.x*7.,vU.y*2.2);float f=bru(q+vec2(uT*.16,uT*.05))*.55+bru(q*2.1-vec2(uT*.22,-uT*.09))*.3+bru(q*4.3+vec2(uT*.3,0.))*.15;f=smoothstep(.36,.82,f);c=vec3(1.,.42,.26)*f*uA*smoothstep(0.,.45,vU.y)*smoothstep(1.,.6,vU.y)*(.35+.65*smoothstep(.55,.0,abs(vU.x-uE)));}' +
     'else if(uM>4.5){float r=length(p);c=vec3(1.,.82,.5)*uA*exp(-r*r*4.);}' +
@@ -154,6 +158,11 @@
     if (a <= .01) return; var larg = l * .55, bas = cy + h * .42, k = (cy - haut) / (bas - haut), e = (cx - sx) / k, w = Math.abs(e) + larg * 1.05; gl.useProgram(pLum.p); gl.uniform1f(pLum.u.uK, larg / w);
     lumiere(5, cx - l * .92, cy - h * 1.02, l * 1.84, h * 2.04, T, a * .85); // halo juste autour de lui
     lumiere(7, sx - w, haut, w * 2, bas - haut, T, a * 1.75, e / w);
+  }
+  // De petites flammes au pied du produit : derrière lui, et une toute petite rangée devant son bord bas
+  function feu(cx, cy, l, h, a, T, k, devant) {
+    if (a <= .01) return; var bas = cy + h * .5 + (devant ? h * .06 : h * .02), H = Math.min(h * (devant ? .30 : .95), l * (devant ? .19 : .64)), w = l * (devant ? .46 : .66);
+    gl.useProgram(pLum.p); gl.uniform1f(pLum.u.uK, w / H * (devant ? 1.15 : 1.9)); lumiere(8, cx - w, bas - H, w * 2, H, T + k * 3.7, a, k % 7 + .3);
   }
   function lampe(p, cy, l, a, T) { torche(p.bx + p.bw - p.H * .13, p.by + 2, p.cx, cy, l, l * p.r, a, T); }
   function anneau(cx, cy, w, h, rev, t) { if (rev <= 0 || rev >= 1) return; var r = w * .66; lumiere(2, cx - r, cy - h / 2 + h * rev - r * .11, r * 2, r * .22, t, 1); }
@@ -386,7 +395,8 @@
       onde(690, 900, t - T_FORME + .1, T); onde(690, 900, t - T_LASER - .9, T);
       if (vol < 1) image(p, cx, cy, W, rev, (1 - vol) * (1 - sortie), lum, null, by + 14);
       W *= 1 + foc * .13; if (vol >= 1) cy = Math.max(cy, 146 + W * p.r / 2);
-      image(p, cx, cy, W, rev, 1 - sortie, lum, null, 0, [.5, .5, .85 * tz * (1 + hb * .3)]);
+      feu(cx, cy, W, W * p.r, tz * .95, T, 0); image(p, cx, cy, W, rev, 1 - sortie, lum, null, 0, [.5, .5, .85 * tz * (1 + hb * .3)]);
+      feu(cx, cy, W, W * p.r, tz * .85, T, 1, true);
       if (rev < 1) points(o.gros.b, o.gros.n, { cx: cx, cy: cy, w: W, th: th, f: Math.max(0, f), rev: rev, r: p.r, by: by, t: T, s: 6.4, al: s.promo && t < .3 ? 0 : t < .5 ? 0 : borne((t - .5) / .6, 0, 1), k: true });
       if (sortie > 0) points(p.pts.b, p.pts.n, { cx: cx, cy: cy, w: W, f: 9, r: p.r, t: T, s: 5, al: Math.sin(sortie * 3.14) * 1.1, d: sortie });
       anneau(cx, cy, W, W * p.r, rev, T);
@@ -411,7 +421,8 @@
       socle(p.cx, p.sol, R2, lent(u / .5) * (1 - sortie), T + k, mix(mix(1.15, .6, rv) + foy * .5, .22, tk));
       yy = Math.max(yy, 146 + w2 * p.r / 2); if (p.tex) lampe(p, yy, w2, tk * (1 + foy * .4), T);
       if (!p.tex) continue;
-      image(p, p.cx, yy, w2, rv, 1 - sortie, lum, null, 0, [.5, .5, .85 * tk * (1 + foy * .3)]);
+      feu(p.cx, yy, w2, w2 * p.r, tk * .95, T, k + 2); image(p, p.cx, yy, w2, rv, 1 - sortie, lum, null, 0, [.5, .5, .85 * tk * (1 + foy * .3)]);
+      feu(p.cx, yy, w2, w2 * p.r, tk * .85, T, k + 3, true);
       if (rv < 1) points(p.pts.b, p.pts.n, { cx: p.cx, cy: yy, w: w2, th: p.entiere ? 0 : (1 - lent(u / 1.5)) * -5, f: u / 1.25, rev: rv, r: p.r, by: p.sol, t: T, s: 5, al: borne(u * 5, 0, 1), k: true });
       if (sortie > 0) points(p.pts.b, p.pts.n, { cx: p.cx, cy: yy, w: w2, f: 9, r: p.r, t: T, s: 5, al: Math.sin(sortie * 3.14) * 1.1, d: sortie });
       anneau(p.cx, yy, w2, w2 * p.r, rv, T);
