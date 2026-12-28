@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var APERCU = location.search.indexOf('apercu') >= 0;
-  var MODELE = (/[?&]modele=([1-4])/.exec(location.search) || [])[1]; // essais de style : /tv?modele=1
+  var MODELE = +(/[?&]modele=([0-4])/.exec(location.search) || [0, 4])[1]; // 4 = cinéma 3D, l'écran normal ; 0 à 3 = autres styles, /tv?modele=1
   var RYTHME = 5000;          // vérification des prix toutes les 5 secondes
   var racine = document.documentElement;
   var scene = $('scene');
@@ -152,14 +152,14 @@
     return f;
   }
   function pageModele(s) {
-    if (MODELE === '4') return pageCinema(s);
+    if (MODELE === 4) return pageCinema(s);
     var l = s.produits, n = l.length, p = el('div', 'modele'), i, x, ia = false;
     p.appendChild(el('h1', '', s.titre));
     var m = el('div', 'sommaire');
     for (i = 0; i < donnees.rayons.length; i++) m.appendChild(el('span', donnees.rayons[i].nom === s.titre ? 'ici' : '', donnees.rayons[i].nom));
     p.appendChild(m);
     for (i = 0; i < n; i++) if (l[i].illustration) ia = true;
-    if (MODELE === '2') {
+    if (MODELE === 2) {
       var g = el('div', 'liste'), h = el('div', 'heros'), vues = [], lignes = [], k = -1;
       for (i = 0; i < n; i++) {
         x = l[i];
@@ -187,7 +187,7 @@
     var n = l.length, x, rangs = RANGS[n], z = el('div', 'zone r' + rangs.length), a, b, t = 0, max = Math.max.apply(null, rangs);
     for (a = 0; a < rangs.length; a++) for (b = 0; b < rangs[a]; b++) {
       x = l[t++];
-      var e = el('div', 'case'), large = 100 / (MODELE === '3' ? max : rangs[a]), nom = el('div', 'nom');
+      var e = el('div', 'case'), large = 100 / (MODELE === 3 ? max : rangs[a]), nom = el('div', 'nom');
       e.style.width = large + '%'; e.style.height = 100 / rangs.length + '%'; e.style.top = 100 / rangs.length * a + '%';
       e.style.left = (100 - large * rangs[a]) / 2 + large * b + '%';
       var f = el('div', 'fond'); f.appendChild(photoSeule(x.photo, rangs.length > 2 ? 480 : 800, rangs.length > 2 ? 390 : 620)); e.appendChild(f);
@@ -199,14 +199,15 @@
   }
 
   /* --- Modèle 4, cinéma : ouverture du rayon, trois vedettes plein écran, puis toute la mosaïque --- */
-  var OUVERTURE = 3400, VEDETTE = 3900, TABLEAU = 15000, plan = [];
+  var OUVERTURE = 3400, VEDETTE = 3900, plan = [];
   function vedettes(l) {
     var v = [], i;
     for (i = 0; i < l.length; i++) if (l[i].photo) v.push(l[i]);
     v.sort(function (a, b) { return (b.ancien ? 1 : 0) - (a.ancien ? 1 : 0) || b.prix - a.prix; });
     return v.slice(0, 3);
   }
-  function dureeCinema(s) { return (OUVERTURE + VEDETTE * vedettes(s.produits).length + TABLEAU) / 1000; }
+  function dureeTableau(s) { return Math.max(9000, donnees.duree_page * 1000 * Math.max(1, s.produits.length / 6) + 3600); }
+  function dureeCinema(s) { return (OUVERTURE + VEDETTE * vedettes(s.produits).length + dureeTableau(s)) / 1000; }
   function pageCinema(s) {
     var p = el('div', 'modele cine'), v = vedettes(s.produits), ecrans = [], i, ia = false, t = 0;
     for (i = 0; i < plan.length; i++) clearTimeout(plan[i]);
@@ -237,12 +238,25 @@
     for (i = 1; i < ecrans.length; i++) { (function (k, quand) { plusTard(function () { passer(k); }, quand - 520); })(i, t); t += VEDETTE; }
     t = OUVERTURE + VEDETTE * v.length + 2600;
     // La lumière passe d'un morceau à l'autre
-    var tour = cases.length ? Math.max(500, Math.min(1500, (TABLEAU - 3600) / cases.length)) : 0;
+    var tour = cases.length ? Math.max(500, Math.min(1500, (dureeTableau(s) - 3600) / cases.length)) : 0;
     for (i = 0; i < cases.length; i++) (function (k) {
       plusTard(function () { classe(z, 'eclaire', true); if (k) classe(cases[k - 1], 'phare', false); classe(cases[k], 'phare', true); if (!lente) animer(cases[k].querySelector('.photo'), 1.25); }, t + tour * k);
     })(i);
     plusTard(function () { animer(null); classe(z, 'eclaire', false); if (cases.length) classe(cases[cases.length - 1], 'phare', false); }, t + tour * cases.length);
     return { noeud: p, ia: ia };
+  }
+  function promoCinema(o) {
+    var p = el('div', 'modele cine'), e = el('div', 'ecran plein promo vu'), c = el('div', 'legende'), f;
+    for (var i = 0; i < plan.length; i++) clearTimeout(plan[i]);
+    plan = []; file.length = 0; f = photoSeule(o.photo, 1248, 864);
+    e.appendChild(f); e.appendChild(el('div', 'ombre'));
+    c.appendChild(el('div', 'ruban', 'Promotion')); c.appendChild(el('h2', o.titre.length > 13 ? 'long' : '', o.titre)); c.appendChild(el('div', 'trait'));
+    if (o.detail) c.appendChild(el('p', '', o.detail));
+    if (o.ancien) { var a = el('p', '', 'au lieu de '); a.appendChild(el('s', '', euros(o.ancien))); c.appendChild(a); }
+    c.appendChild(prixNu(o));
+    if (o.fin) c.appendChild(el('p', '', 'Jusqu’au ' + dateFr(o.fin)));
+    e.appendChild(c); p.appendChild(e); classe(scene, 'spectacle', true); animer(lente ? null : f, 1);
+    return { noeud: p, ia: o.illustration };
   }
   function animer(f, force) { anime = f ? { f: f, force: force, t: 0, dernier: 0, debut: 0, images: 0 } : null; }
   function boucleRelief(t) {
@@ -287,6 +301,7 @@
     })();
   }
   function pagePromo(o) {
+    if (MODELE === 4) return promoCinema(o);
     var p = el('div', 'offre'), t = el('div', 'texte');
     var f = cadre(o.photo); f.appendChild(nomDansPhoto(o.titre)); p.appendChild(f);
     t.appendChild(el('div', 'ruban', 'Promotion'));
@@ -305,7 +320,7 @@
     classe(plans[devant], 'vu', true); classe(avant, 'vu', false);
     $('mention').style.display = page.ia ? 'block' : 'none';
     // La durée réglée vaut pour 6 produits ; une page plus remplie reste plus longtemps.
-    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === '4' ? dureeCinema(s) : MODELE === '2' ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
+    minuterie = setTimeout(suivante, (s.promo ? donnees.duree_promo : MODELE === 4 ? dureeCinema(s) : MODELE === 2 ? 2.6 * s.produits.length : donnees.duree_page * Math.max(1, s.produits.length / 6)) * 1000);
     // Charge les photos de la page suivante pendant que celle-ci est affichée.
     var n = scenes[(nScene + 1) % scenes.length], l = n.promo ? [n.promo] : n.produits;
     for (var i = 0; i < l.length; i++) charger(l[i].photo);
@@ -369,7 +384,7 @@
     try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(null, function () {}); } catch (e) {}
   }
 
-  if (MODELE) { var css = el('link'); css.rel = 'stylesheet'; css.href = '/modeles.css'; document.getElementsByTagName('head')[0].appendChild(css); classe(scene, 'm' + MODELE, true); if (MODELE === '4') etincelles(); }
+  if (MODELE) { classe(scene, 'm' + MODELE, true); if (MODELE === 4) etincelles(); }
   taille();
   window.addEventListener('resize', taille);
   window.addEventListener('online', function () { echecs = 0; verifier(); });
@@ -388,7 +403,7 @@
     if (ancien && ancien.rayons) try { construire(ancien); } catch (e) { donnees = null; }
     verifier();
   }
-  if (MODELE === '4' && window.requestAnimationFrame) {
+  if (MODELE === 4 && window.requestAnimationFrame) {
     var sc = el('script'), parti = false, partir = function () { if (parti) return; parti = true; try { relief = window.Relief ? window.Relief() : null; } catch (e) {} if (relief && relief.fixe) lente = true; else if (relief) requestAnimationFrame(boucleRelief); demarrer(); };
     sc.onload = sc.onerror = partir; setTimeout(partir, 6000); sc.src = '/relief.js'; document.body.appendChild(sc);
   } else demarrer();

@@ -152,3 +152,11 @@
 .cine .tableau.vu .case { -webkit-animation-duration: .85s; animation-duration: .85s; }
 .cine .eclaire .phare .fond { -webkit-transform: perspective(9rem) translateZ(.8rem) rotateY(-9deg) rotateX(3deg); transform: perspective(9rem) translateZ(.8rem) rotateY(-9deg) rotateX(3deg); box-shadow: 0 0 0 .05rem #ffe08a, .12rem .1rem 0 .03rem #7a4d12, .3rem .35rem .6rem rgba(0,0,0,.9), 0 0 .6rem .12rem rgba(255,190,70,.7); }
 .cine .r1.eclaire .phare .fond, .cine .r2.eclaire .phare .fond { -webkit-transform: perspective(14rem) translateZ(.5rem) rotateY(-6deg); transform: perspective(14rem) translateZ(.5rem) rotateY(-6deg); }
+.cine .promo .ruban { margin: 0 0 .15rem; font-size: .7rem; border: .03rem solid #f3cd6b; }
+.cine .promo .legende { bottom: .7rem; max-width: 11rem; }
+.cine .promo .legende h2 { white-space: normal; font-size: 1.5rem; line-height: 1.6rem; }
+.cine .promo .legende h2.long { font-size: 1.15rem; line-height: 1.25rem; }
+.cine .promo .legende .entier { font-size: 3.2rem; line-height: 3rem; } .cine .promo .legende .sup { margin-top: .36rem; } .cine .promo .legende .cents { font-size: 1.35rem; line-height: 1.35rem; }
+.m4 #message { left: 0; width: 100%; margin: 0; bottom: 0; height: .6rem; line-height: .58rem; box-sizing: border-box; border-width: .03rem 0 0; z-index: 4; }
+.m4.avec-message .zone { bottom: .6rem; }
+.m4.avec-message .legende { bottom: 1rem; }
