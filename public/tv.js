@@ -30,7 +30,7 @@
 
   /* --- Photos : chargées d'avance, réessayées après une coupure --- */
   // La clé d'une photo : celle sans fond blanc quand elle existe
-  function cle(x) { return x.photo ? x.photo + (x.decoupe && MODELE === 4 ? '.webp' : '.jpg') : null; }
+  function cle(x) { return x.photo ? x.photo + (x.decoupe && MODELE === 4 ? '-' + (x.decoupe.v || 1) + '.webp' : '.jpg') : null; }
   function charger(id, suite) {
     if (!id || (photos[id] && photos[id].pret)) return suite && suite();
     var p = photos[id] || (photos[id] = { suites: [], essais: 0 });
@@ -139,8 +139,14 @@
   }
   function photoSeule(x) {
     // Fond blanc enlevé : le morceau est posé sur l'ardoise ; s'il touchait un bord de la photo, il touche ce bord ici aussi
-    var id = cle(x), f = el('div', 'photo' + (x.decoupe && MODELE === 4 ? ' pose' : ''));
-    if (x.decoupe) f.style.backgroundPosition = cote(x, 'g', 'd') + ' ' + cote(x, 'h', 'b');
+    var id = cle(x), c = x.decoupe && MODELE === 4 && x.decoupe.c !== 'p' ? x.decoupe.c : null, f = el('div', 'photo' + (c !== null ? ' pose' : ''));
+    if (c) {
+      f.style.backgroundPosition = cote(x, 'g', 'd') + ' ' + cote(x, 'h', 'b');
+      if (c.indexOf('g') >= 0) f.style.left = 0;
+      if (c.indexOf('d') >= 0) f.style.right = 0;
+      if (c.indexOf('h') >= 0) f.style.top = 0;
+      if (c.indexOf('g') >= 0 && c.indexOf('d') >= 0) f.style.backgroundSize = '100% auto';
+    }
     if (id) charger(id, function () { f.style.backgroundImage = 'url(/photo/' + id + ')'; classe(f, 'pleine', true); });
     return f;
   }
@@ -164,7 +170,7 @@
       f.style.width = lc + 'rem'; f.style.height = hc + 'rem'; f.style.left = d - lc / 2 + 'rem'; f.style.top = (HV - hc) / 2 + 'rem';
       i.src = '/photo/' + id; classe(f, 'pleine', true);
     });
-    if (x.decoupe) classe(f, 'ardoise', true);
+    if (x.decoupe && x.decoupe.c !== 'p') classe(f, 'ardoise', true);
     f.appendChild(el('div', 'lustre')); if (sort) f.appendChild(i); else f.insertBefore(i, f.firstChild);
     b.appendChild(f); return b;
   }

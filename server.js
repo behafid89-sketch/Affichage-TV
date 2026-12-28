@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { promisify } = require('util');
 const { Pool } = require('pg');
 const sharp = require('sharp');
-const { detourer } = require('./decoupe');
+const { detourer, VERSION } = require('./decoupe');
 const { CATALOGUE, cle, consignePhoto } = require('./catalogue');
 sharp.cache(false); sharp.concurrency(1);
 const scrypt = promisify(crypto.scrypt);
@@ -72,7 +72,7 @@ alter table ${S}.photos add column if not exists produit_id int references ${S}.
 alter table ${S}.photos add column if not exists origine text not null default 'import';
 alter table ${S}.photos add column if not exists etat text not null default 'ok'; -- 'proposition' : à valider
 alter table ${S}.photos add column if not exists detoure bytea;
-alter table ${S}.photos add column if not exists decoupe jsonb; -- null : à examiner, {l,h,c} : fond blanc enlevé, {} : photo gardée telle quelle
+alter table ${S}.photos add column if not exists decoupe jsonb; -- null : à examiner, {l,h,c} : fond blanc enlevé, sans l : photo gardée telle quelle
 create index if not exists photos_produit on ${S}.photos(produit_id);
 update ${S}.photos f set produit_id=p.id from ${S}.produits p where p.photo_id=f.id and f.produit_id is null;
 alter table ${S}.photos enable row level security;
@@ -171,11 +171,11 @@ async function decouper() {
   decoupage = true; let faites = 0;
   try {
     for (;;) {
-      const r = await q(`select id,donnees from ${S}.photos f where decoupe is null and (exists (select 1 from ${S}.produits where photo_id=f.id) or exists (select 1 from ${S}.promotions where photo_id=f.id)) limit 1`);
+      const r = await q(`select id,donnees from ${S}.photos f where (decoupe is null or (not decoupe ? 'non' and coalesce((decoupe->>'v')::int,0)<>${VERSION})) and (exists (select 1 from ${S}.produits where photo_id=f.id) or exists (select 1 from ${S}.promotions where photo_id=f.id)) limit 1`);
       if (!r.rows[0]) break;
       let d = null;
       try { d = await detourer(r.rows[0].donnees); } catch (e) { console.error('Détourage :', e.message); }
-      await q(`update ${S}.photos set detoure=$2,decoupe=$3 where id=$1 and decoupe is null`, [r.rows[0].id, d && d.image, JSON.stringify(d ? { l: d.largeur, h: d.hauteur, c: d.coupe } : {})]);
+      await q(`update ${S}.photos set detoure=$2,decoupe=$3 where id=$1 and (decoupe is null or not decoupe ? 'non')`, [r.rows[0].id, d && d.image, JSON.stringify(d ? { l: d.largeur, h: d.hauteur, c: d.coupe, v: VERSION } : { v: VERSION })]);
       faites++;
       await new Promise((ok) => setTimeout(ok, 300));
     }
@@ -578,7 +578,7 @@ async function traiter(req, res) {
     if (!r.rows[0]) throw new Erreur(404, 'Photo introuvable.');
     return envoyer(res, 200, r.rows[0].donnees, 'image/jpeg', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   }
-  const de = /^\/photo\/([a-f0-9]{32})\.webp$/.exec(p);
+  const de = /^\/photo\/([a-f0-9]{32})(?:-\d+)?\.webp$/.exec(p);
   if (de && lecture) {
     const r = await q(`select detoure from ${S}.photos where id=$1`, [de[1]]);
     if (!r.rows[0] || !r.rows[0].detoure) throw new Erreur(404, 'Photo introuvable.');

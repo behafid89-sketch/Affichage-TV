@@ -3,6 +3,8 @@
 // Renvoie null si la photo n'a pas de fond blanc : elle est alors montrée telle quelle.
 const sharp = require('sharp');
 
+const VERSION = 2; // à augmenter quand le détourage change : les photos sont refaites
+
 async function detourer(jpeg) {
   const { data: d, info } = await sharp(jpeg).rotate().removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, N = W * H;
@@ -38,10 +40,23 @@ async function detourer(jpeg) {
   for (let i = W; i < N - W; i++) if (fond[i] && !(fond[i - 1] && fond[i + 1] && fond[i - W] && fond[i + W])) front.push(i);
   for (let e = 0; e < portee && front.length; e++) {
     const suite = [];
-    for (const i of front) for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W])
+    for (const i of front) for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W]) // jamais vers le bas : l'ombre est au pied, pas sur le dessus
       if (j >= 0 && j < N && !fond[j] && min[j] > 90 && sat[j] < 27 && Math.abs(min[j] - min[i]) < 9) { fond[j] = 1; suite.push(j); }
     front = suite;
   }
+  // Part de fond dans un carré autour de chaque point
+  const voisinage = (rayon, action) => {
+    const L = W + 1, I = new Int32Array(L * (H + 1));
+    for (let y = 0; y < H; y++) for (let x = 0, l = 0; x < W; x++) { l += fond[y * W + x]; I[(y + 1) * L + x + 1] = I[y * L + x + 1] + l; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - rayon), x1 = Math.min(W, x + rayon + 1), y0 = Math.max(0, y - rayon), y1 = Math.min(H, y + rayon + 1);
+      action(y * W + x, (I[y1 * L + x1] - I[y0 * L + x1] - I[y1 * L + x0] + I[y0 * L + x0]) / ((x1 - x0) * (y1 - y0)));
+    }
+  };
+  // Traits gris et fins (ustensile, bord de planche) : enlevés
+  for (let k = 0; k < 3; k++) voisinage(Math.max(4, Math.round(W * 0.009)), (i, f) => { if (f > 0.58 && sat[i] < 24) fond[i] = 1; });
+  // Contour lissé
+  voisinage(2, (i, f) => { fond[i] = f > 0.5 ? 1 : 0; });
   // Petites îles oubliées : le bruit du fond, pas la viande. Petits trous blancs purs entre les morceaux : du fond.
   const vu = new Uint8Array(N), petit = N * 0.0012, groupes = [];
   for (let s = 0; s < N; s++) {
@@ -51,7 +66,9 @@ async function detourer(jpeg) {
       const i = pile[k++], x = i % W;
       for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !vu[j] && fond[j] === type) { vu[j] = 1; pile[n++] = j; }
     }
-    if (!type) { if (n < petit) for (k = 0; k < n; k++) fond[pile[k]] = 1; else groupes.push(n); }
+    if (!type) {
+      let gris = 0; for (k = 0; k < n; k++) if (sat[pile[k]] < 26) gris++;
+      if (n < petit || (n < N * 0.05 && gris > n * 0.8)) for (k = 0; k < n; k++) fond[pile[k]] = 1; else groupes.push(n); }
   }
   const sujet = groupes.reduce((a, b) => a + b, 0) / N;
   if (sujet < 0.08 || sujet > 0.9) return null;
@@ -73,10 +90,16 @@ async function detourer(jpeg) {
     o[u + 3] = q * 255;
     if (q > 0.5) { if (x < g) g = x; if (x > dr) dr = x; if (y < h) h = y; if (y > ba) ba = y; }
   }
+  // Une photo rectangulaire avec une marge blanche : on enlève juste la marge
+  let pleins = 0; for (let y = h; y <= ba; y++) for (let x = g; x <= dr; x++) if (!fond[y * W + x]) pleins++;
+  if (pleins > (dr - g + 1) * (ba - h + 1) * 0.94) {
+    const b = Math.ceil(W * 0.006), l = dr - g + 1 - 2 * b, t = ba - h + 1 - 2 * b;
+    return { image: await sharp(d, { raw: { width: W, height: H, channels: 3 } }).extract({ left: g + b, top: h + b, width: l, height: t }).webp({ quality: 90 }).toBuffer(), largeur: l, hauteur: t, coupe: 'p' };
+  }
   const image = await sharp(o, { raw: { width: W, height: H, channels: 4 } })
     .extract({ left: g, top: h, width: dr - g + 1, height: ba - h + 1 }).webp({ quality: 90, alphaQuality: 95, effort: 3 }).toBuffer();
   // « coupe » : le morceau touche le bord de la photo, il ne peut pas sortir du cadre de ce côté
   const m = 3;
   return { image, largeur: dr - g + 1, hauteur: ba - h + 1, coupe: (g < m ? 'g' : '') + (dr > W - 1 - m ? 'd' : '') + (h < m ? 'h' : '') + (ba > H - 1 - m ? 'b' : '') };
 }
-module.exports = { detourer };
+module.exports = { detourer, VERSION };
