@@ -52,3 +52,7 @@ h1, h2, p { margin: 0; font-weight: 400; }
 .cinema #film { display: block; } .cinema #logo, .cinema #halal, .cinema #tete { visibility: hidden; }
 #mention { display: none; position: absolute; right: .15rem; bottom: .08rem; font-size: .18rem; color: #fff; }
 #coupure { display: none; position: absolute; left: .1rem; top: .1rem; width: .16rem; height: .16rem; border-radius: 50%; background: #ff8a00; }
+#logo, #halal, #grand, #ghalal { -webkit-filter: drop-shadow(0 0 .05rem rgba(12,5,8,.95)) drop-shadow(0 0 .18rem rgba(12,5,8,.8)); filter: drop-shadow(0 0 .05rem rgba(12,5,8,.95)) drop-shadow(0 0 .18rem rgba(12,5,8,.8)); }
+#titre, .gprix { -webkit-filter: drop-shadow(0 .03rem .02rem rgba(30,10,4,.95)) drop-shadow(0 0 .2rem rgba(12,5,8,.85)); filter: drop-shadow(0 .03rem .02rem rgba(30,10,4,.95)) drop-shadow(0 0 .2rem rgba(12,5,8,.85)); }
+#horloge { text-shadow: 0 0 .1rem #0c0508, 0 0 .2rem #0c0508; }
+#gl { -webkit-transform: translateZ(0); transform: translateZ(0); } #tete { will-change: transform; }

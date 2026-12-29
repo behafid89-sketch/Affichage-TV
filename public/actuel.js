@@ -54,6 +54,10 @@
     'varying vec2 vU;uniform sampler2D uX;uniform float uRev,uAl,uLu,uGl,uCa,uRf;uniform vec2 uPx;' +
     'void main(){if(vU.y>uRev)discard;vec2 u=vU;if(uRf>.5)u.y=1.-u.y;vec4 c=texture2D(uX,u);if(uCa>.5){vec2 b=min(vU,1.-vU)/uPx;float m=min(b.x,b.y);c=m<4.?vec4(1.,.8,.42,1.)*(m<2.8?1.:.25):c;c.a=1.;}' +
     'vec3 r=c.rgb*uLu;float g=vU.x+vU.y*.25-uGl;r+=c.a*vec3(1.,.95,.84)*.6*smoothstep(.13,0.,abs(g));if(uRev<1.)r+=c.a*vec3(1.,.75,.4)*smoothstep(.09,0.,uRev-vU.y)*.8;float a=uAl;if(uRf>.5)a*=.2*(1.-vU.y);gl_FragColor=vec4(r*a,c.a*a);}');
+  // Le coucher de soleil derrière la scène ; la mer ondule doucement. Tant qu'il n'est pas chargé, le fond reste noir.
+  var pFond = programme(TETE + 'attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ;gl_Position=P(aQ*vec2(1920.,1080.));}',
+    'varying vec2 vU;uniform sampler2D uX;uniform float uT,uA;void main(){vec2 u=vU;float m=smoothstep(.705,.80,u.y)*smoothstep(.15,.22,u.x)*smoothstep(.93,.86,u.x);u.x+=(sin(u.y*190.-uT*1.7)*.0016+sin(u.y*83.+uT*1.1+u.x*9.)*.0013)*m*(.4+u.y);u.y+=sin(u.x*38.+uT*.9)*.0012*m;gl_FragColor=vec4(texture2D(uX,u).rgb*mix(vec3(1.,.72,.42),vec3(1.),smoothstep(.34,.86,uA))*uA,1.);}');
+  var decor = null;
   // Lumière : socle, cône, anneau, onde, fond, selon uM
   var pLum = programme(TETE + 'attribute vec2 aQ;uniform vec4 uB;varying vec2 vU;void main(){vU=aQ;gl_Position=P(uB.xy+aQ*uB.zw);}',
     'varying vec2 vU;uniform float uM,uT,uA,uE;' +
@@ -257,7 +261,7 @@
     var s = o.s, k, p, u, lum = LUM[donnees.luminosite || 2], sortie = doux((t - o.duree + .9) / .9), G = s.type === 'rayon' ? doux((t - T_GRILLE + .3) / 1) : 0;
     if (s.type === 'film') return;
     gl.viewport(0, 0, toile.width, toile.height);
-    gl.disable(gl.BLEND); lumiere(4, 0, 0, 1920, 1080, T, 1); gl.enable(gl.BLEND);
+    gl.disable(gl.BLEND); if (decor) { gl.useProgram(pFond.p); gl.bindBuffer(gl.ARRAY_BUFFER, CARRE); attributs(pFond, [['aQ', 2, 2, 0]]); gl.bindTexture(gl.TEXTURE_2D, decor); gl.uniform1f(pFond.u.uT, T % 628.3185); gl.uniform1f(pFond.u.uA, mix(.86, .34, G)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } else lumiere(4, 0, 0, 1920, 1080, T, 1); gl.enable(gl.BLEND);
     if (G < 1) sol(760, 320, 1 - G, T);
     if (G > 0) for (k = 0; k < o.rangs.length; k++) sol(131 + o.H * k + o.H * .62, o.H * .38, G, T);
     gl.useProgram(pOr.p); gl.bindBuffer(gl.ARRAY_BUFFER, POUD); attributs(pOr, [['aV', 4, 4, 0]]); gl.uniform1f(pOr.u.uT, T); gl.uniform1f(pOr.u.uS, toile.width / 1920); gl.drawArrays(gl.POINTS, 0, Math.floor(220 * FIN));
@@ -388,6 +392,7 @@
   document.addEventListener('click', demanderPlein); document.addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 32) demanderPlein(); });
   taille(); window.addEventListener('resize', taille); horloge(); setInterval(horloge, 1000);
   function demarrer() {
+    chargerImage('/coucher-1.jpg', function (i) { if (i) decor = texture(i, 1920); });
     if (TEST) { window.futurTest = function (t) { if (!S && suivant && suivant.ok) changer(); if (S) dessiner(S, t, t + 3); return !!S; }; verifier(); return; }
     if (!APERCU && 'serviceWorker' in navigator) try { navigator.serviceWorker.register('/tv-sw.js', { scope: '/tv' }).then(null, function () {}); } catch (e) {}
     if (!APERCU) $('aide').style.display = 'block'; setTimeout(function () { $('aide').style.display = 'none'; }, 12000);
