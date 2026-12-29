@@ -1,6 +1,13 @@
 /* Écran de télévision. JavaScript ES5 volontairement : lisible par les anciennes Smart TV. */
 (function () {
   'use strict';
+  // Page de secours : si l'écran sait afficher la vraie page, il y retourne tout seul (un essai par ouverture, pour ne pas tourner en rond)
+  try {
+    if (location.pathname === '/tv-ancien' && !/[?&](apercu|rester)/.test(location.search) && !sessionStorage.getItem('retour')) {
+      var essai = document.createElement('canvas');
+      if (essai.getContext('webgl') || essai.getContext('experimental-webgl')) { sessionStorage.setItem('retour', '1'); location.replace('/tv'); return; }
+    }
+  } catch (e) {}
   var APERCU = location.search.indexOf('apercu') >= 0;
   var MODELE = +(/[?&]modele=([0-4])/.exec(location.search) || [0, 4])[1]; // 4 = cinéma 3D, l'écran normal ; 0 à 3 = autres styles, /tv?modele=1
   var RYTHME = 5000;          // vérification des prix toutes les 5 secondes

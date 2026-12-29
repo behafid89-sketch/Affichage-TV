@@ -607,6 +607,7 @@ async function deplacer(nom, table, id, sens) {
 }
 
 /* ---------- Routage ---------- */
+let secours = ''; // dernier écran vu sur la page de secours
 async function traiter(req, res) {
   const u = new URL(req.url, 'http://x');
   const p = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, '') : u.pathname;
@@ -629,7 +630,7 @@ async function traiter(req, res) {
     return envoyer(res, 200, Object.assign({ v, build: FUTUR, heure: heureParis(), reste: enHolo }, u.searchParams.get('v') === v ? {} : d));
   }
   if (p === '/api/tv' && lecture) {
-    if (!u.searchParams.has('apercu')) { tele.vue = Date.now(); tele.ua = String(req.headers['user-agent'] || '').slice(0, 300); tele.plein = u.searchParams.get('plein') === '1'; }
+    if (!u.searchParams.has('apercu')) { const ua = String(req.headers['user-agent'] || '').slice(0, 300); if (ua !== secours) { secours = ua; console.log('Page de secours :', ua); } tele.vue = Date.now(); tele.ua = ua; tele.plein = u.searchParams.get('plein') === '1'; }
     const d = vueTele(cache, jourParis(), decoupes);
     const v = empreinte(JSON.stringify(d));
     if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD, heure: heureParis() });
