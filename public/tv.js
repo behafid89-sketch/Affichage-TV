@@ -7,8 +7,7 @@
     if (location.pathname !== '/tv-ancien' || /[?&](apercu|rester)/.test(location.search)) return false;
     try {
       var essai = document.createElement('canvas'), g = essai.getContext('webgl') || essai.getContext('experimental-webgl'), n = new Date().getTime(), der = 0;
-      GL = g ? '1' : '0'; if (!g) return false;
-      if (g.isContextLost && g.isContextLost()) { GL = 'perdu'; return false; }
+      GL = g ? '1' : '0'; if (!window.Proxy && (!g || g.isContextLost())) return false; // la vraie page sait aussi se passer de la puce
       try { der = +localStorage.getItem('retour') || 0; } catch (e) {}
       if (n - der < 300000) { GL = 'attend'; return false; }
       try { localStorage.setItem('retour', n); } catch (e) { return false; }

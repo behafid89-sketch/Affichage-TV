@@ -623,7 +623,7 @@ async function traiter(req, res) {
   if (p === '/api/futur' && lecture) {
     if (!u.searchParams.has('apercu')) {
       const ua = String(req.headers['user-agent'] || '').slice(0, 300), ips = String(u.searchParams.get('ips') || '').replace(/[^\d. x]/g, '').slice(0, 40);
-      if (ips && (ua !== tele.ua || !tele.ips)) console.log('Écran :', ips, '|', ua); // vitesse, définition, part des points
+      if (ips && (ua !== tele.ua || !tele.ips)) console.log(u.searchParams.get('gl') === '0' ? 'Écran sans puce :' : 'Écran :', ips, '|', ua); // vitesse, définition, part des points
       tele.vue = Date.now(); tele.ua = ua; tele.ips = ips; tele.plein = u.searchParams.get('plein') === '1';
     }
     const d = vueTele(cache, jourParis(), null, holos), v = empreinte(JSON.stringify(d));
