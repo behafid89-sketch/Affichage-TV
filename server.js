@@ -630,7 +630,7 @@ async function traiter(req, res) {
     return envoyer(res, 200, Object.assign({ v, build: FUTUR, heure: heureParis(), reste: enHolo }, u.searchParams.get('v') === v ? {} : d));
   }
   if (p === '/api/tv' && lecture) {
-    if (!u.searchParams.has('apercu')) { const ua = String(req.headers['user-agent'] || '').slice(0, 300); if (ua !== secours) { secours = ua; console.log('Page de secours :', ua); } tele.vue = Date.now(); tele.ua = ua; tele.plein = u.searchParams.get('plein') === '1'; }
+    if (!u.searchParams.has('apercu')) { const ua = String(req.headers['user-agent'] || '').slice(0, 300); const gl = String(u.searchParams.get('gl') || '').replace(/[^\da-z]/g, '').slice(0, 8); if (ua + gl !== secours) { secours = ua + gl; console.log('Page de secours :', gl || '-', '|', ua); } tele.vue = Date.now(); tele.ua = ua; tele.plein = u.searchParams.get('plein') === '1'; }
     const d = vueTele(cache, jourParis(), decoupes);
     const v = empreinte(JSON.stringify(d));
     if (u.searchParams.get('v') === v) return envoyer(res, 200, { v, build: BUILD, heure: heureParis() });

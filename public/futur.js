@@ -27,9 +27,12 @@
   var gl = null, opt = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' };
   try { gl = toile.getContext('webgl', opt) || toile.getContext('experimental-webgl', opt); } catch (e) {}
   if (!gl) { racine.style.fontSize = (window.innerWidth || 1920) / 19.2 + 'px'; ecrire($('attente'), 'Cet écran ne peut pas afficher la version du futur. Retour à l’écran habituel…'); setTimeout(function () { location.replace('/tv-ancien' + location.search); }, APERCU ? 0 : 5000); return; }
-  toile.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 2000); });
+  toile.addEventListener('webglcontextlost', function (e) { e.preventDefault(); // la puce n'a pas suivi : la prochaine fois, image plus légère
+    try { localStorage.setItem('leger', JSON.stringify({ e: Math.max(.34, ECH - .22), f: FIN, p: 1, t: new Date().getTime() })); } catch (x) {} setTimeout(function () { location.reload(); }, 2000); });
   var ECH = 1, FIN = 1; // définition de l'image et part des points affichés : baissées si la télé est trop lente
-  if (!TEST) try { var lg = JSON.parse(localStorage.getItem('leger')); if (lg && new Date().getTime() - lg.t < 6048e5) { ECH = borne(lg.e, .3, 1); FIN = borne(lg.f, .1, 1); } } catch (e) {}
+  // Écrans Android professionnels (iiyama) : petite puce graphique, on démarre léger, avec des images moins lourdes en mémoire
+  var PETIT = /Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent); if (PETIT) { ECH = .67; FIN = .7; }
+  if (!TEST) try { var lg = JSON.parse(localStorage.getItem('leger')); if (lg && new Date().getTime() - lg.t < 6048e5) { ECH = Math.min(ECH, borne(lg.e, .3, 1)); FIN = Math.min(FIN, borne(lg.f, .1, 1)); if (lg.p) PETIT = true; } } catch (e) {}
 
   function programme(v, f) {
     function s(t, c) { var o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
@@ -258,6 +261,7 @@
     return { b: tampon(f), n: m };
   }
   function texture(img, max) {
+    if (PETIT) max = Math.round(max * .62);
     var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'), t = gl.createTexture();
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
