@@ -29,6 +29,7 @@
   if (!gl) { racine.style.fontSize = (window.innerWidth || 1920) / 19.2 + 'px'; ecrire($('attente'), 'Cet écran ne peut pas afficher la version du futur. Retour à l’écran habituel…'); setTimeout(function () { location.replace('/tv-ancien' + location.search); }, APERCU ? 0 : 5000); return; }
   toile.addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 2000); });
   var ECH = 1, FIN = 1; // définition de l'image et part des points affichés : baissées si la télé est trop lente
+  if (!TEST) try { var lg = JSON.parse(localStorage.getItem('leger')); if (lg && new Date().getTime() - lg.t < 6048e5) { ECH = borne(lg.e, .3, 1); FIN = borne(lg.f, .1, 1); } } catch (e) {}
 
   function programme(v, f) {
     function s(t, c) { var o = gl.createShader(t); gl.shaderSource(o, c); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
@@ -161,7 +162,7 @@
   }
 
   /* ---------- Les scènes ---------- */
-  var donnees = null, build = null, liste = [], nScene = -1, tour = 0, S = null, suivant = null, t0 = 0, RANGS = [0, [1], [2], [3], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4], [4, 5, 4], [5, 4, 5], [5, 5, 5]];
+  var donnees = null, build = racine.getAttribute('data-build'), liste = [], nScene = -1, tour = 0, S = null, suivant = null, t0 = 0, RANGS = [0, [1], [2], [3], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 3, 3], [3, 4, 3], [4, 3, 4], [4, 4, 4], [4, 5, 4], [5, 4, 5], [5, 5, 5]];
   function unite(u) { return u === 'kg' ? 'le kilo' : u === 'pièce' ? 'la pièce' : u === 'lot' ? 'le lot' : u === 'barquette' ? 'la barquette' : 'les ' + u; }
   function euros(c) { return Math.floor(c / 100) + ',' + ('0' + c % 100).slice(-2) + ' €'; }
   function adresse(x) { return '/photo/' + x.photo + (x.holo ? '-h' + x.holo + '.webp' : '.jpg'); }
@@ -358,7 +359,7 @@
     dessiner(S, t, T % 3600);
     // Mesure : si la télé peine, moins de définition, puis moins de points
     images++; if (T - debut >= 3) {
-      if (debut && T - debut < 6) { ips = Math.round(images / (T - debut)); if (ips < 26) lents++; else lents = 0; if (lents >= 2) { lents = 0; if (ECH > .55) ECH -= .22; else if (FIN > .4) FIN -= .3; taille(); } if (MESURE) ecrire($('mesure'), ips + ' images/s · ' + toile.width + ' × ' + toile.height + (FIN < 1 ? ' · points ' + Math.round(FIN * 100) + ' %' : '')); }
+      if (debut && T - debut < 6) { ips = Math.round(images / (T - debut)); if (ips < 26) lents++; else lents = 0; if (lents >= 2) { lents = 0; if (ECH > .55) ECH -= .22; else if (FIN > .4) FIN -= .3; taille(); try { localStorage.setItem('leger', JSON.stringify({ e: ECH, f: FIN, t: new Date().getTime() })); } catch (e) {} } if (MESURE) ecrire($('mesure'), ips + ' images/s · ' + toile.width + ' × ' + toile.height + (FIN < 1 ? ' · points ' + Math.round(FIN * 100) + ' %' : '')); }
       debut = T; images = 0;
     }
   }
@@ -376,6 +377,13 @@
     if (t + j !== affichee) { affichee = t + j; ecrire($('horloge').getElementsByTagName('b')[0], t); ecrire($('horloge').getElementsByTagName('span')[0], j); }
   }
   function plein() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  // La page connaît sa propre version : si le site en a une autre, on remplace la copie gardée et on recharge (pas plus d'une fois toutes les 3 minutes pour une même version)
+  function rafraichir(v) {
+    var n = new Date().getTime(), k = null; try { k = JSON.parse(localStorage.getItem('maj')); } catch (e) {} if (k && k.v === v && n - k.t < 180000) return;
+    try { localStorage.setItem('maj', JSON.stringify({ v: v, t: n })); } catch (e) {}
+    // on va d'abord chercher la page neuve (elle remplace la copie gardée), puis on recharge : jamais d'écran vide si le réseau coupe
+    var x = new XMLHttpRequest(); x.onload = function () { if (x.status === 200 && x.responseText.indexOf(v) > 0) location.reload(); }; x.open('GET', location.pathname, true); x.send();
+  }
   var echecs = 0;
   function verifier() {
     var x = new XMLHttpRequest(), fait = false; function fin(ok) { if (fait) return; fait = true; clearTimeout(g); echecs = ok ? 0 : echecs + 1; $('coupure').style.display = echecs >= 5 ? 'block' : 'none'; setTimeout(verifier, ok ? 5000 : 10000); } var g = setTimeout(function () { fin(false); try { x.abort(); } catch (e) {} }, 20000);
@@ -384,7 +392,7 @@
       if (!d || !d.v) return fin(false);
       if (d.heure) { decalage = d.heure - new Date().getTime(); horloge(); }
       if (d.rayons) { try { localStorage.setItem('futur', x.responseText); } catch (e) {} if (!donnees || d.v !== donnees.v) construire(d); }
-      if (build && build !== d.build && (!plein() || new Date().getHours() < 6)) location.reload(); build = build || d.build; fin(true);
+      if (build && d.build && build !== d.build && (!plein() || new Date().getHours() < 6)) rafraichir(d.build); fin(true);
     };
     x.open('GET', '/api/futur?v=' + (donnees ? donnees.v : '') + (VUE || !ips ? '' : '&ips=' + encodeURIComponent(ips + ' ' + toile.width + ' ' + FIN)) + (APERCU ? '&apercu=1' : '') + '&plein=' + (plein() ? 1 : 0) + '&n=' + new Date().getTime(), true); x.send();
   }
