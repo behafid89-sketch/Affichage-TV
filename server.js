@@ -117,6 +117,11 @@ async function preparer() {
     await ecrire('categories_creees', true);
   }
   if (!(await lire('catalogue_cree'))) { await creerCatalogue(); await ecrire('catalogue_cree', true); }
+  // Une seule fois, à la demande de la boucherie : les gésiers confits de 350 g sont vendus à la pièce, pas au kilo
+  if (!(await lire('gesiers_piece'))) {
+    const g = await q(`update ${S}.produits set unite='pièce' where unite='kg' and prix=1090 and nom ~* 'g.siers\\s+confits.*350' returning nom`);
+    console.log('Gésiers à la pièce : ' + g.rows.length); await ecrire('gesiers_piece', true);
+  }
   // Mot de passe oublié : changer ADMIN_PASSWORD chez l'hébergeur le réinitialise.
   if (!(await verifier(env, await lire('mdp_hebergeur')))) {
     const h = await hacher(env);
