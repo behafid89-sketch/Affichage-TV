@@ -27,13 +27,14 @@
   var gl = null, opt = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: TEST, powerPreference: 'high-performance' };
   // Puce bloquée ou qui a lâché deux fois en 24 h : même écran, mais dessiné sans elle (SANS), avec de simples images
   var perte = null; try { perte = JSON.parse(localStorage.getItem('perte')); } catch (e) {} if (!perte || new Date().getTime() - perte.t > 864e5) perte = { n: 0, t: 0 };
-  var FORCE = perte.n >= 2 || /[?&]sans/.test(location.search);
+  // Écrans Android professionnels (iiyama) : leur puce se fige au bout de quelques heures, on ne s'en sert jamais
+  var ANDROID = /Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent), FORCE = ANDROID || perte.n >= 2 || /[?&]sans/.test(location.search);
   if (!FORCE) try { gl = toile.getContext('webgl', opt) || toile.getContext('experimental-webgl', opt); } catch (e) {}
   var SANS = null;
   if (!gl && window.Proxy) {
     SANS = { calque: el('div'), socles: [], anneaux: [], ns: 0, na: 0 }; SANS.calque.id = 'sans'; ecran.insertBefore(SANS.calque, toile.nextSibling); toile.style.display = 'none';
     SANS.fond = el('img'); SANS.fond.src = '/coucher-1.jpg'; SANS.fond.id = 'sansfond'; SANS.calque.appendChild(SANS.fond);
-    gl = new Proxy({}, { get: function (o, n) { n = String(n); if (/^[A-Z0-9_]+$/.test(n)) return 0; if (n === 'getShaderParameter') return function () { return true; }; if (n === 'getProgramParameter') return function () { return 0; }; if (/^create/.test(n)) return function () { return {}; }; if (n === 'deleteTexture') return function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }; return function () {}; } });
+    gl = new Proxy({}, { get: function (o, n) { n = String(n); if (/^[A-Z0-9_]+$/.test(n)) return 0; if (n === 'getShaderParameter') return function () { return true; }; if (n === 'getProgramParameter') return function () { return 0; }; if (/^create/.test(n)) return function () { return {}; }; if (n === 'deleteTexture') return function (e) { if (e && e.parentNode) { e.parentNode.removeChild(e); e.width = e.height = 1; } }; return function () {}; } });
     if (!FORCE) setInterval(function () { try { var c = document.createElement('canvas'), g = c.getContext('webgl'); if (g && !g.isContextLost()) location.reload(); } catch (e) {} }, 600000); // la puce remarche : on y revient
   }
   function poser(e, t, a) { if (e.sT !== t) { e.sT = t; e.style.transform = t; } a = a.toFixed(3); if (e.sA !== a) { e.sA = a; e.style.opacity = a; } }
@@ -43,7 +44,7 @@
     try { localStorage.setItem('perte', JSON.stringify({ n: perte.n + 1, t: new Date().getTime() })); localStorage.setItem('leger', JSON.stringify({ e: Math.max(.34, ECH - .22), f: FIN, p: 1, t: new Date().getTime() })); } catch (x) {} setTimeout(function () { location.reload(); }, 2000); });
   var ECH = 1, FIN = 1; // définition de l'image et part des points affichés : baissées si la télé est trop lente
   // Écrans Android professionnels (iiyama) : petite puce graphique, on démarre léger, avec des images moins lourdes en mémoire
-  var PETIT = /Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent); if (PETIT) { ECH = .67; FIN = .7; }
+  var PETIT = ANDROID; if (PETIT) { ECH = .67; FIN = .7; }
   if (!TEST) try { var lg = JSON.parse(localStorage.getItem('leger')); if (lg && new Date().getTime() - lg.t < 6048e5) { ECH = Math.min(ECH, borne(lg.e, .3, 1)); FIN = Math.min(FIN, borne(lg.f, .1, 1)); if (lg.p) PETIT = true; } } catch (e) {}
 
   function programme(v, f) {
@@ -173,7 +174,9 @@
     return { b: tampon(f), n: m };
   }
   function texture(img, max) {
-    if (SANS) { var e = el('img', 'viande'); e.src = img.src; SANS.calque.appendChild(e); return e; }
+    if (SANS) { // une copie à la taille affichée : dix fois moins de mémoire que la photo d'origine
+      var e = el('canvas', 'viande'), q = Math.min(1, max * .85 / Math.max(img.naturalWidth, img.naturalHeight)); e.width = Math.max(1, Math.round(img.naturalWidth * q)); e.height = Math.max(1, Math.round(img.naturalHeight * q));
+      var g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, e.width, e.height); SANS.calque.appendChild(e); return e; }
     if (PETIT) max = Math.round(max * .62);
     var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'), t = gl.createTexture();
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -187,13 +190,15 @@
   function unite(u) { return u === 'kg' ? 'le kilo' : u === 'pièce' ? 'la pièce' : u === 'lot' ? 'le lot' : u === 'barquette' ? 'la barquette' : 'les ' + u; }
   function euros(c) { return Math.floor(c / 100) + ',' + ('0' + c % 100).slice(-2) + ' €'; }
   function adresse(x) { return '/photo/' + x.photo + (x.holo ? '-h' + x.holo + '.webp' : '.jpg'); }
-  function chargerImage(url, suite) { var n = 0; (function va() { var i = new Image(); i.onload = function () { suite(i); }; i.onerror = function () { if (++n < 5) setTimeout(va, 1500 * n); else suite(null); }; i.src = url; })(); }
+  function chargerImage(url, suite) { // jamais d'attente sans fin : une photo qui ne répond pas est redemandée, puis laissée de côté
+    var n = 0; (function va() { var i = new Image(), g = setTimeout(rate, 20000); function rate() { clearTimeout(g); i.onload = i.onerror = null; if (++n < 5) setTimeout(va, 1500 * n); else suite(null); }
+      i.onload = function () { clearTimeout(g); i.onload = i.onerror = null; suite(i); }; i.onerror = rate; i.src = url; })(); }
   function pret(o, img) { o.img = img; if (img) o.r = img.naturalHeight / img.naturalWidth; }
 
   function preparer(s, fini) {
     var o = { s: s, pieces: [], libre: [] }, travail = [], attend = 0, mort = false;
     o.annuler = function () { mort = true; jeter(o); };
-    function suite() { if (mort) return; var f = travail.shift(); if (f) { f(); setTimeout(suite, TEST ? 0 : 30); } else fini(o); }
+    function suite() { if (mort) return; var f = travail.shift(); if (f) { try { f(); } catch (e) {} setTimeout(suite, TEST ? 0 : 30); } else fini(o); }
     function chargee() { if (--attend === 0) suite(); }
     if (s.type === 'film') { travail.push(function () {}); setTimeout(suite, 0); return o; }
     if (s.type === 'accueil') {
@@ -303,7 +308,7 @@
       socle(cx, by, r, on, T, mix(1.2, .6, rev) + foc * .5);
       onde(690, 900, t - T_FORME + .1, T); onde(690, 900, t - T_LASER - .9, T);
       if (vol < 1) image(p, cx, cy, W, rev, (1 - vol) * (1 - sortie), lum, null, by + 14);
-      W *= 1 + foc * .13;
+      if (!SANS) W *= 1 + foc * .13;
       image(p, cx, cy, W, rev, 1 - sortie, lum * (1 + .8 * pic((t - T_LASER - 1) * 5)), vol < .05 ? (t - T_LASER - 1.5) * 1.5 : foc > 0 ? eclat(o, o.heros, t) : null);
       if (rev < 1) points(o.gros.b, o.gros.n, { cx: cx, cy: cy, w: W, th: th, f: Math.max(0, f), rev: rev, r: p.r, by: by, t: T, s: 6.4, al: s.promo && t < .3 ? 0 : t < .5 ? 0 : borne((t - .5) / .6, 0, 1), k: true });
       if (sortie > 0) points(p.pts.b, p.pts.n, { cx: cx, cy: cy, w: W, f: 9, r: p.r, t: T, s: 5, al: Math.sin(sortie * 3.14) * 1.1, d: sortie });
@@ -316,13 +321,13 @@
     if (s.type !== 'rayon') return;
     // --- tout le rayon
     classe(ecran, 'grille', t > T_GRILLE - .2);
-    $('avance').style.webkitTransform = $('avance').style.transform = 'scaleX(' + borne((t - T_GRILLE) / (o.duree - T_GRILLE), 0, 1).toFixed(4) + ')';
+    var av = 'scaleX(' + borne((t - T_GRILLE) / (o.duree - T_GRILLE), 0, 1).toFixed(SANS ? 2 : 4) + ')'; if (o.av !== av) { o.av = av; $('avance').style.webkitTransform = $('avance').style.transform = av; }
     if (t < T_GRILLE - .2) return;
     for (k = 0; k < o.pieces.length; k++) {
       p = o.pieces[k]; u = t - T_GRILLE - k * o.pas; var foy = foyer(o, k, t);
       classe(p.e, 'vu', u > (k === o.heros ? .9 : 1.3) && sortie < .1); classe(p.e, 'phare', foy > .3);
       if (k === o.heros && o.gros || u <= 0) continue;
-      var R2 = Math.min(p.W * .36, p.H * .5), rv = borne((u - 1.3) / .6, 0, 1), yy = p.cy + Math.sin(T * 1.5 + k * 1.1) * p.H * .014, w2 = (p.w || 1) * (1 + foy * .13);
+      var R2 = Math.min(p.W * .36, p.H * .5), rv = borne((u - 1.3) / .6, 0, 1), yy = p.cy + Math.sin(T * 1.5 + k * 1.1) * p.H * .014, w2 = (p.w || 1) * (1 + (SANS ? 0 : foy) * .13);
       socle(p.cx, p.sol, R2, lent(u / .5) * (1 - sortie), T + k, mix(1.15, .6, rv) + foy * .5);
       if (!p.tex) continue;
       image(p, p.cx, yy, w2, rv, 1 - sortie, lum * (1 + .7 * pic((u - 1.95) * 6)), foy > 0 ? eclat(o, k, t) : null);
@@ -333,7 +338,7 @@
   }
   function onde(x, y, u, T) { u = u / .9; if (u > 0 && u < 1) { var m = 1700 * lent(u); lumiere(3, x - m, y - m * .2, m * 2, m * .4, T, 1 - u); } }
   // La lumière passe d'un morceau à l'autre
-  function foyer(o, k, t) { var u = (t - o.tour) / o.fois - k; return u > 0 && u < 1 ? Math.min(doux(u / .22), doux((1 - u) / .22)) : 0; }
+  function foyer(o, k, t) {  var u = (t - o.tour) / o.fois - k; return u > 0 && u < 1 ? Math.min(doux(u / .22), doux((1 - u) / .22)) : 0; }
   function eclat(o, k, t) { return ((t - o.tour) / o.fois - k) * 2 - .3; }
 
   /* ---------- Enchaînement ---------- */
@@ -376,14 +381,18 @@
     var a = (o.s.type === 'film' ? 0 : mix(.86, .30, o.s.type === 'rayon' ? doux((t - T_GRILLE + .3) / 1) : 0)).toFixed(3); if (SANS.fond.sA !== a) { SANS.fond.sA = a; SANS.fond.style.opacity = a; }
     for (k = SANS.ns; k < SANS.socles.length; k++) poser(SANS.socles[k], SANS.socles[k].sT || '', 0); for (k = SANS.na; k < SANS.anneaux.length; k++) poser(SANS.anneaux[k], SANS.anneaux[k].sT || '', 0);
   }
-  var peint = 0;
+  var peint = 0, ne = maintenant(), vivant = ne, relance = false;
+  function relancer() { if (relance || TEST) return; relance = true; location.reload(); }
+  // Gardien : plus d'image depuis 25 s, ou une scène qui dure 45 s de trop : la page se relance d'elle-même
+  setInterval(function () { if (document.hidden) { vivant = maintenant(); return; } var T = maintenant(); if (T - vivant > 25 || (S && S.duree && T - t0 > S.duree + 45)) { if (T - ne > 90) relancer(); } }, 5000);
   function boucle() {
     requestAnimationFrame(boucle);
-    var T = maintenant(), t = temps(T);
+    var T = maintenant(), t = temps(T); vivant = T; if (relance) return;
     if (S && S.presse && suivant && suivant.ok) { S.presse = false; S.duree = Math.min(S.duree, t + .9); }
-    if ((!S || t > S.duree) && suivant && suivant.ok) { changer(); t = 0; }
+    if ((!S || t > S.duree) && suivant && suivant.ok) { if (SANS && T - ne > 2700 && suivant.s.type === 'accueil' && !plein()) return relancer(); // mémoire remise à neuf toutes les 45 minutes, entre deux tours
+      changer(); t = 0; }
     if (!S || !donnees) return;
-    if (SANS) { if (T - peint < .036) return; peint = T; }
+    if (SANS) { if (T - peint < .045) return; peint = T; }
     peindre(S, t, T % 3600);
     // Mesure : si la télé peine, moins de définition, puis moins de points
     images++; if (T - debut >= 3) {
